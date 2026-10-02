@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-02T16:34:41.185Z",
+  "generatedAt": "2026-10-02T17:03:01.073Z",
   "collections": [
     {
       "name": "users",
@@ -29,19 +29,385 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "comercial_licitacoes",
+            "engenharia",
+            "diretoria"
+          ]
         }
       ],
       "indexes": [
         "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
         "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+      ]
+    },
+    {
+      "name": "opportunities",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'comercial_licitacoes'",
+        "update": "@request.auth.id != '' && @request.auth.role = 'comercial_licitacoes'",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "pncp_control_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "source_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "PNCP",
+            "MANUAL"
+          ]
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "process_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "public_identifier",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "agency_name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "object",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "modality",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "municipality",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "opening_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "last_source_update_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "question_deadline_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "challenge_deadline_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "visit_deadline_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "execution_regime",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "execution_term",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reference_value",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "source_confidence",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "priority_reason",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "last_official_check_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "owner",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Nova"
+          ]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_opportunities_pncp_control ON opportunities (pncp_control_number) WHERE pncp_control_number IS NOT NULL AND pncp_control_number != \"\""
+      ]
+    },
+    {
+      "name": "source_events",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'comercial_licitacoes'",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "event_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "MANUAL_CREATE",
+            "MANUAL_UPDATE",
+            "PNCP_UPSERT",
+            "PNCP_FAIL"
+          ]
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_source_events_opportunity ON source_events (opportunity_id)"
+      ]
+    },
+    {
+      "name": "audit_events",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'comercial_licitacoes'",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "entity",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "opportunity"
+          ]
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "action",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "create",
+            "update"
+          ]
+        },
+        {
+          "name": "field_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "old_value",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "new_value",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "justification",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "actor_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_audit_events_entity ON audit_events (entity, entity_id)"
       ]
     }
   ]

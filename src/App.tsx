@@ -5,6 +5,10 @@ import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
+import LoginPage from './pages/Login'
+import QueuePage from './pages/Queue'
+import NewOpportunityPage from './pages/NewOpportunity'
+import OpportunityDetailPage from './pages/OpportunityDetail'
 import Layout from './components/Layout'
 
 // ONLY IMPORT AND RENDER WORKING PAGES, NEVER ADD PLACEHOLDER COMPONENTS OR PAGES IN THIS FILE
@@ -17,8 +21,10 @@ const App = () => (
       <Sonner />
       <Routes>
         <Route element={<Layout />}>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES MUST BE ADDED HERE */}
+          <Route path="/" element={<QueuePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/oportunidades/nova" element={<NewOpportunityPage />} />
+          <Route path="/oportunidades/:id" element={<OpportunityDetailPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
