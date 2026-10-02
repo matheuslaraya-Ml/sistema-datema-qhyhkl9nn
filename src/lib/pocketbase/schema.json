@@ -29,30 +29,21 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
           "name": "role",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "comercial_licitacoes",
-            "engenharia",
-            "diretoria"
-          ]
+          "selectValues": ["comercial_licitacoes", "engenharia", "diretoria"]
         }
       ],
       "indexes": [
@@ -82,10 +73,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "PNCP",
-            "MANUAL"
-          ]
+          "selectValues": ["PNCP", "MANUAL"]
         },
         {
           "name": "source_url",
@@ -218,28 +206,21 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "Nova"
-          ]
+          "selectValues": ["Nova"]
         },
         {
           "name": "created",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
       "indexes": [
@@ -269,12 +250,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "MANUAL_CREATE",
-            "MANUAL_UPDATE",
-            "PNCP_UPSERT",
-            "PNCP_FAIL"
-          ]
+          "selectValues": ["MANUAL_CREATE", "MANUAL_UPDATE", "PNCP_UPSERT", "PNCP_FAIL"]
         },
         {
           "name": "source_url",
@@ -300,24 +276,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE INDEX idx_source_events_opportunity ON source_events (opportunity_id)"
-      ]
+      "indexes": ["CREATE INDEX idx_source_events_opportunity ON source_events (opportunity_id)"]
     },
     {
       "name": "audit_events",
@@ -335,9 +304,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "opportunity"
-          ]
+          "selectValues": ["opportunity"]
         },
         {
           "name": "entity_id",
@@ -350,10 +317,7 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": [
-            "create",
-            "update"
-          ]
+          "selectValues": ["create", "update"]
         },
         {
           "name": "field_name",
@@ -391,24 +355,17 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate"
-          ]
+          "autodateTriggers": ["onCreate"]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": [
-            "onCreate",
-            "onUpdate"
-          ]
+          "autodateTriggers": ["onCreate", "onUpdate"]
         }
       ],
-      "indexes": [
-        "CREATE INDEX idx_audit_events_entity ON audit_events (entity, entity_id)"
-      ]
+      "indexes": ["CREATE INDEX idx_audit_events_entity ON audit_events (entity, entity_id)"]
     }
   ]
 }
