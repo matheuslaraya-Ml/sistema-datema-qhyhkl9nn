@@ -17,7 +17,6 @@ migrate(
         {
           name: 'enabled',
           type: 'bool',
-          required: true,
         },
         {
           name: 'modalities',
