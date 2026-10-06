@@ -37,20 +37,12 @@ export async function loadPriorityRule(): Promise<PriorityRule | null> {
         axes = []
       }
     }
-    const validAxes = Array.isArray(axes)
-      ? axes.filter((axis): axis is PriorityRule['essential_axes'][number] =>
-          [
-            'technical',
-            'financial',
-            'operational_logistics',
-            'equipment',
-            'expected_return',
-          ].includes(axis),
-        )
-      : []
+    // Preserve invalid entries so the pure rules engine can fail closed instead of silently
+    // turning a corrupted configuration into a valid but different business rule.
+    const configuredAxes = Array.isArray(axes) ? axes : []
     return {
       version: Number(record.version),
-      essential_axes: validAxes,
+      essential_axes: configuredAxes as PriorityRule['essential_axes'],
       min_confidence: Number(record.min_confidence),
       state: record.state,
     }
