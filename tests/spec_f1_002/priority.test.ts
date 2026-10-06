@@ -51,6 +51,21 @@ describe('suggestion rules', () => {
     expect(calculateSuggestion({ evaluations, rule: approvedRule }).label).toBe('Aguardar validação humana')
   })
 
+  it('blocks an approved rule with an invalid threshold or version', () => {
+    const invalidRules = [
+      { ...approvedRule, min_confidence: -0.1 },
+      { ...approvedRule, min_confidence: 1.1 },
+      { ...approvedRule, min_confidence: Number.NaN },
+      { ...approvedRule, version: 0 },
+      { ...approvedRule, version: 1.5 },
+    ]
+    for (const rule of invalidRules) {
+      const result = calculateSuggestion({ evaluations: allMeet(), rule })
+      expect(result.label).toBe('Aguardar validação humana')
+      expect(result.reasons[0]).toContain('inválida ou incompleta')
+    }
+  })
+
   it('blocks an approved rule with missing, invalid or duplicate essential axes', () => {
     const invalidRules = [
       { ...approvedRule, essential_axes: [] },
