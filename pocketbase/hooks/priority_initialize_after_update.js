@@ -1,0 +1,38 @@
+// SPEC-F1-002 task a263a4a1 — garante que fichas editadas também tenham os cinco eixos.
+// Não recalcula nem sobrescreve avaliações existentes: alteração de avaliação humana
+// pertence à task seguinte e seu histórico não pode ser perdido.
+onRecordAfterUpdateSuccess((e) => {
+  const opportunity = e.record
+  const axes = ['technical', 'financial', 'operational_logistics', 'equipment', 'expected_return']
+  const evaluationCollection = $app.findCollectionByNameOrId('priority_evaluations')
+  let ruleVersion = 1
+  try {
+    const rule = $app.findFirstRecordByData('priority_rules', 'version', 1)
+    ruleVersion = rule.getInt('version') || 1
+  } catch (_) {}
+
+  for (const axis of axes) {
+    const found = $app.findRecordsByFilter(
+      'priority_evaluations',
+      `opportunity_id = "${opportunity.id}" && axis = "${axis}"`,
+      '',
+      1,
+      0,
+    )
+    if (found.length > 0) continue
+    const evaluation = new Record(evaluationCollection)
+    evaluation.set('opportunity_id', opportunity.id)
+    evaluation.set('axis', axis)
+    evaluation.set('state', 'desconhecido')
+    evaluation.set('source', `ficha:${opportunity.id}`)
+    evaluation.set('confidence', null)
+    evaluation.set(
+      'note',
+      'Ainda não há evidência revisada para este eixo; requer validação humana.',
+    )
+    evaluation.set('rule_version', ruleVersion)
+    evaluation.set('evaluated_at', new Date().toISOString().replace('Z', ''))
+    $app.save(evaluation)
+  }
+  return e.next()
+}, 'opportunities')

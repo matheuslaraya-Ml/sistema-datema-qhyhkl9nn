@@ -62,7 +62,7 @@ export function initialEvaluation(
       opportunity_id: opportunity.id,
       axis,
       state: 'desconhecido',
-      source: 'ficha',
+      source: `ficha:${opportunity.id}`,
       confidence: null,
       note: `Ainda não há evidência revisada para ${AXIS_LABELS[axis].toLowerCase()}; requer validação humana.`,
       rule_version: 1,
@@ -90,7 +90,7 @@ export function calculateSuggestion({
       label: 'Aguardar validação humana',
       reasons: PRIORITY_AXES.map((axis) => {
         const evaluation = byAxis.get(axis)
-        return `${AXIS_LABELS[axis]}: ${evaluation?.state ?? 'desconhecido'} — ${evaluation?.note || ruleMessage}`
+        return `${AXIS_LABELS[axis]}: ${evaluation?.state ?? 'desconhecido'} — ${ruleMessage} ${evaluation?.note || ''}`.trim()
       }),
       ruleVersion: rule?.version ?? null,
     }

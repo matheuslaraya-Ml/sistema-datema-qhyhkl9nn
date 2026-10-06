@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-06T13:16:59.183Z",
+  "generatedAt": "2026-10-06T13:35:00.536Z",
   "collections": [
     {
       "name": "users",
@@ -479,8 +479,8 @@
       "apiRules": {
         "list": "@request.auth.id != ''",
         "view": "@request.auth.id != ''",
-        "create": "@request.auth.id != '' && @request.auth.role = 'diretoria'",
-        "update": "@request.auth.id != '' && @request.auth.role = 'diretoria'",
+        "create": null,
+        "update": null,
         "delete": null
       },
       "fields": [
@@ -556,8 +556,8 @@
       "apiRules": {
         "list": "@request.auth.id != ''",
         "view": "@request.auth.id != ''",
-        "create": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
-        "update": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "create": null,
+        "update": null,
         "delete": null
       },
       "fields": [

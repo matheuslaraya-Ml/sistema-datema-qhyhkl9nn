@@ -19,11 +19,14 @@ onRecordAfterCreateSuccess((e) => {
   for (const axis of axisNames) {
     let found = null
     try {
-      found = $app.findFirstRecordByFilter(
-        'priority_evaluations',
-        'opportunity_id = {:opportunityId} && axis = {:axis}',
-        { opportunityId: opportunity.id, axis },
-      )
+      found =
+        $app.findRecordsByFilter(
+          'priority_evaluations',
+          `opportunity_id = "${opportunity.id}" && axis = "${axis}"`,
+          '',
+          1,
+          0,
+        )[0] || null
     } catch (_) {}
     if (found) continue
 
@@ -31,7 +34,7 @@ onRecordAfterCreateSuccess((e) => {
     evaluation.set('opportunity_id', opportunity.id)
     evaluation.set('axis', axis)
     evaluation.set('state', 'desconhecido')
-    evaluation.set('source', 'ficha')
+    evaluation.set('source', `ficha:${opportunity.id}`)
     evaluation.set('confidence', null)
     evaluation.set(
       'note',

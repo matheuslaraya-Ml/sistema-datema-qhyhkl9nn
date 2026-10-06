@@ -24,41 +24,62 @@ export interface PrioritizedOpportunity extends Opportunity {
 
 export async function loadPriorityRule(): Promise<PriorityRule | null> {
   try {
-    const record = (await pb
+    const records = (await pb
       .collection('priority_rules')
-      .getFirstListItem(pb.filter('state = {:state}', { state: 'aprovada' }), {
-        sort: '-version',
-      })) as unknown as PriorityRuleRecord
+      .getFullList({ sort: '-version' })) as unknown as PriorityRuleRecord[]
+    const record = records.find((candidate) => candidate.state === 'aprovada') || records[0]
+    if (!record) return null
+    let axes: unknown = record.essential_axes
+    if (typeof axes === 'string') {
+      try {
+        axes = JSON.parse(axes)
+      } catch {
+        axes = []
+      }
+    }
+    const validAxes = Array.isArray(axes)
+      ? axes.filter((axis): axis is PriorityRule['essential_axes'][number] =>
+          [
+            'technical',
+            'financial',
+            'operational_logistics',
+            'equipment',
+            'expected_return',
+          ].includes(axis),
+        )
+      : []
     return {
-      version: record.version,
-      essential_axes: record.essential_axes,
-      min_confidence: record.min_confidence,
+      version: Number(record.version),
+      essential_axes: validAxes,
+      min_confidence: Number(record.min_confidence),
       state: record.state,
     }
   } catch {
-    // Missing/invalid approved rule fails closed to human validation.
+    // Missing/invalid rule fails closed to human validation.
     return null
   }
 }
-
 export async function loadEvaluations(
   opportunityIds: string[],
 ): Promise<Map<string, PriorityEvaluationRecord[]>> {
   const result = new Map<string, PriorityEvaluationRecord[]>()
   if (opportunityIds.length === 0) return result
-  const filter = pb.filter('opportunity_id ?= {:id}', { id: opportunityIds[0] })
-  // Use bounded per-opportunity reads; this handles the existing phase-sized queue
-  // without constructing an untrusted filter string.
-  const rows = await Promise.all(
-    opportunityIds.map(async (id) => {
-      const safeFilter = pb.filter('opportunity_id = {:id}', { id })
-      const records = await pb
-        .collection('priority_evaluations')
-        .getFullList({ filter: safeFilter, sort: 'axis' })
-      return [id, records as unknown as PriorityEvaluationRecord[]] as const
-    }),
-  )
-  for (const [id, records] of rows) result.set(id, records)
+  // Lê em lotes modestos. Todos os ids entram via pb.filter, sem concatenação insegura.
+  for (const id of opportunityIds) result.set(id, [])
+  const batchSize = 20
+  for (let start = 0; start < opportunityIds.length; start += batchSize) {
+    const batch = opportunityIds.slice(start, start + batchSize)
+    const placeholders = batch.map((_, index) => `opportunity_id = {:id${index}}`)
+    const params = Object.fromEntries(batch.map((id, index) => [`id${index}`, id]))
+    const safeFilter = pb.filter(placeholders.join(' || '), params)
+    const records = (await pb
+      .collection('priority_evaluations')
+      .getFullList({ filter: safeFilter, sort: 'axis' })) as unknown as PriorityEvaluationRecord[]
+    for (const record of records) {
+      const bucket = result.get(record.opportunity_id)
+      if (bucket) bucket.push(record)
+    }
+  }
   return result
 }
 
@@ -82,7 +103,10 @@ export function prioritize(
 }
 
 export function sortPrioritizedOpportunities(items: PrioritizedOpportunity[], now = Date.now()) {
-  return sortOpportunities(items, now)
+  return sortOpportunities(
+    items.map((item) => ({ ...item, suggestion: item.priority.label })),
+    now,
+  )
 }
 
 export async function loadPriorityForOpportunities(

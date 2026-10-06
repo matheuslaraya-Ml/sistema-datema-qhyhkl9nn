@@ -7,7 +7,7 @@ import {
   classifyFailure,
   captureWindow,
   SOURCE_FIELDS,
-} from '../src/lib/pncp'
+} from '../../src/lib/pncp'
 
 const fullItem = {
   numeroControlePNCP: '83021808000182-1-000545/2026',

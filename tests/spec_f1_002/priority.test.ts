@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateSuggestion, initialEvaluation, sortOpportunities, type AxisEvaluation, type PriorityAxis } from '../src/lib/priority'
+import { calculateSuggestion, initialEvaluation, sortOpportunities, type AxisEvaluation, type PriorityAxis } from '../../src/lib/priority'
 
 const axes: PriorityAxis[] = ['technical','financial','operational_logistics','equipment','expected_return']
 const approvedRule = { version: 2, essential_axes: axes, min_confidence: 0.8, state: 'aprovada' as const }
@@ -14,7 +14,7 @@ describe('SPEC-F1-002 — evaluation initialization', () => {
     const result = initialEvaluation({ id: 'opp-1' })
     expect(result.evaluations).toHaveLength(5)
     expect(result.evaluations.map((e) => e.axis)).toEqual(axes)
-    expect(result.evaluations.every((e) => e.state === 'desconhecido' && e.confidence === null && e.source === 'ficha')).toBe(true)
+    expect(result.evaluations.every((e) => e.state === 'desconhecido' && e.confidence === null && e.source === 'ficha:opp-1')).toBe(true)
   })
 })
 
