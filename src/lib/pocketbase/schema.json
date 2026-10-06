@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-03T01:32:36.661Z",
+  "generatedAt": "2026-10-06T13:16:59.183Z",
   "collections": [
     {
       "name": "users",
@@ -472,6 +472,188 @@
         }
       ],
       "indexes": []
+    },
+    {
+      "name": "priority_rules",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'diretoria'",
+        "update": "@request.auth.id != '' && @request.auth.role = 'diretoria'",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "version",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "essential_axes",
+          "type": "json",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "min_confidence",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "state",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "rascunho",
+            "aprovada",
+            "inativa"
+          ]
+        },
+        {
+          "name": "approved_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "approved_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_priority_rules_version ON priority_rules (version)"
+      ]
+    },
+    {
+      "name": "priority_evaluations",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "update": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "axis",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "technical",
+            "financial",
+            "operational_logistics",
+            "equipment",
+            "expected_return"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "atende",
+            "não atende",
+            "desconhecido",
+            "validar"
+          ]
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "rule_version",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "updated_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "evaluated_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_priority_evaluation_axis ON priority_evaluations (opportunity_id, axis)",
+        "CREATE INDEX idx_priority_evaluation_opportunity ON priority_evaluations (opportunity_id)"
+      ]
     }
   ]
 }

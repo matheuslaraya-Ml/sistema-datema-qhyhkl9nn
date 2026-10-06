@@ -1,10 +1,12 @@
-// SPEC-F1-001 — ficha da oportunidade: exibe campos conhecidos e pendências explícitas.
-// Texto externo é escapado pelo React; links só para http/https (RN-04A).
+// SPEC-F1-002 — ficha mostra sugestão e os cinco eixos com origem, incerteza e confiança.
+// Esta task é somente leitura; edição/revisão humana e auditoria pertencem à task seguinte.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
 import { currentUser } from '@/lib/auth'
 import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
+import { loadPriorityForOpportunities, type PrioritizedOpportunity } from '@/services/priority'
+import { axisLabel } from '@/lib/priority'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,16 +22,25 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function OpportunityPage() {
   const { id } = useParams<{ id: string }>()
-  const [op, setOp] = useState<Opportunity | null>(null)
+  const [op, setOp] = useState<PrioritizedOpportunity | null>(null)
   const [error, setError] = useState<string | null>(null)
   const user = currentUser()
 
   useEffect(() => {
     if (!user || !id) return
+    let active = true
     pb.collection('opportunities')
       .getOne(id)
-      .then((record) => setOp(record as unknown as Opportunity))
-      .catch(() => setError('Ficha não encontrada ou acesso negado.'))
+      .then(async (record) => {
+        const [prioritized] = await loadPriorityForOpportunities([record as unknown as Opportunity])
+        if (active) setOp(prioritized)
+      })
+      .catch(() => {
+        if (active) setError('Ficha não encontrada ou acesso negado.')
+      })
+    return () => {
+      active = false
+    }
   }, [id, user?.id])
 
   if (!user) return null
@@ -58,7 +69,6 @@ export default function OpportunityPage() {
           <Link to="/">Voltar à fila</Link>
         </Button>
       </div>
-
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2 flex-wrap">
@@ -66,6 +76,9 @@ export default function OpportunityPage() {
               Origem: {op.source_type}
             </Badge>
             <Badge>{op.status}</Badge>
+            <Badge variant={op.priority.label === 'Prioridade sugerida' ? 'default' : 'secondary'}>
+              {op.priority.label}
+            </Badge>
           </div>
           <CardTitle className="text-xl mt-2">{op.object}</CardTitle>
         </CardHeader>
@@ -106,6 +119,24 @@ export default function OpportunityPage() {
           <Row label="Valor de referência" value={fmtMoney(op.reference_value)} />
           <Row label="Responsável" value={op.owner} />
           <Row label="Criada em" value={new Date(op.created).toLocaleString('pt-BR')} />
+
+          <section className="mt-5 rounded-md border border-amber-300 bg-amber-50 p-4">
+            <h2 className="font-semibold text-amber-900">Prioridade: {op.priority.label}</h2>
+            <p className="mb-3 text-sm text-amber-800">
+              Sugestão explicável; a decisão permanece humana. Regra v
+              {op.priority.ruleVersion ?? '—'}.
+            </p>
+            <ul className="space-y-2 text-sm text-amber-900">
+              {op.evaluations.map((evaluation) => (
+                <li key={evaluation.axis} className="border-t border-amber-200 pt-2">
+                  <strong>{axisLabel(evaluation.axis)}:</strong> {evaluation.state} · fonte:{' '}
+                  {evaluation.source ?? 'não informada'} · confiança:{' '}
+                  {evaluation.confidence ?? 'não informada'}
+                  <div>{evaluation.note}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {pendencias.length > 0 && (
             <div className="mt-4 rounded-md border border-amber-400 bg-amber-50 p-3">

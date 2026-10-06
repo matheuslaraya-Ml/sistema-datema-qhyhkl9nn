@@ -1,16 +1,77 @@
-// SPEC-F1-001 — fila de oportunidades: origem, órgão, objeto, UF/município, abertura,
-// responsável, status e pendências. Requer autenticação (regra server-side).
+// SPEC-F1-002 — fila com sugestão explicável; itens nunca são ocultados por prioridade.
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
 import { currentUser, onAuthChange } from '@/lib/auth'
 import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
+import {
+  loadPriorityForOpportunities,
+  sortPrioritizedOpportunities,
+  type PrioritizedOpportunity,
+} from '@/services/priority'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
+function OpportunityCard({ op }: { op: PrioritizedOpportunity }) {
+  const pendencias = pendingFields(op)
+  const href = safeHref(op.source_url)
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant={op.source_type === 'MANUAL' ? 'secondary' : 'default'}>
+            {op.source_type}
+          </Badge>
+          <Badge>{op.status}</Badge>
+          <Badge variant={op.priority.label === 'Prioridade sugerida' ? 'default' : 'secondary'}>
+            {op.priority.label}
+          </Badge>
+          <CardTitle className="text-lg">
+            <Link to={`/oportunidades/${op.id}`} className="hover:underline">
+              {op.object}
+            </Link>
+          </CardTitle>
+        </div>
+      </CardHeader>
+      <CardContent className="text-sm space-y-1">
+        <p>
+          <strong>Órgão:</strong> {op.agency_name}
+          {op.municipality || op.state ? (
+            <> — {[op.municipality, op.state].filter(Boolean).join('/')}</>
+          ) : null}
+        </p>
+        <p>
+          <strong>Abertura:</strong>{' '}
+          {op.opening_at ? new Date(op.opening_at).toLocaleDateString('pt-BR') : '—'}{' '}
+          <span className="mx-2">·</span>
+          <strong>Responsável:</strong> {op.owner ?? '—'}
+        </p>
+        <p>
+          <strong>Fonte:</strong>{' '}
+          {href ? (
+            <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
+              {op.source_url}
+            </a>
+          ) : (
+            <span>{op.source_url}</span>
+          )}
+        </p>
+        <p className="text-amber-800">
+          <strong>Por quê:</strong> {op.priority.reasons.slice(0, 2).join(' · ')}
+        </p>
+        {pendencias.length > 0 && (
+          <p className="text-amber-700">
+            <strong>Pendências ({pendencias.length}):</strong> {pendencias.join(', ')}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export default function QueuePage() {
-  const [items, setItems] = useState<Opportunity[]>([])
+  const [items, setItems] = useState<PrioritizedOpportunity[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const user = currentUser()
@@ -20,14 +81,26 @@ export default function QueuePage() {
 
   useEffect(() => {
     if (!user) return
+    let active = true
     pb.collection('opportunities')
       .getFullList({ sort: '-created' })
-      .then((records) => setItems(records as unknown as Opportunity[]))
-      .catch(() => setError('Não foi possível carregar a fila.'))
-      .finally(() => setLoading(false))
+      .then((records) => loadPriorityForOpportunities(records as unknown as Opportunity[]))
+      .then((prioritized) => {
+        if (active) setItems(prioritized)
+      })
+      .catch(() => {
+        if (active) setError('Não foi possível carregar as oportunidades e suas avaliações.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [user?.id])
 
   if (!user) return null
+  const groups = sortPrioritizedOpportunities(items)
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -42,65 +115,32 @@ export default function QueuePage() {
           )}
         </div>
       </div>
-
+      <p className="mb-4 text-sm text-muted-foreground">
+        A prioridade é apenas uma sugestão. Nenhuma oportunidade é descartada automaticamente.
+      </p>
       {loading && <p className="text-muted-foreground">Carregando…</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!loading && !error && items.length === 0 && (
         <p className="text-muted-foreground">Nenhuma oportunidade cadastrada ainda.</p>
       )}
-
-      <div className="grid gap-4">
-        {items.map((op) => {
-          const pendencias = pendingFields(op)
-          const href = safeHref(op.source_url)
-          return (
-            <Card key={op.id}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant={op.source_type === 'MANUAL' ? 'secondary' : 'default'}>
-                    {op.source_type}
-                  </Badge>
-                  <Badge>{op.status}</Badge>
-                  <CardTitle className="text-lg">
-                    <Link to={`/oportunidades/${op.id}`} className="hover:underline">
-                      {op.object}
-                    </Link>
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="text-sm space-y-1">
-                <p>
-                  <strong>Órgão:</strong> {op.agency_name}
-                  {op.municipality || op.state ? (
-                    <> — {[op.municipality, op.state].filter(Boolean).join('/')}</>
-                  ) : null}
-                </p>
-                <p>
-                  <strong>Abertura:</strong>{' '}
-                  {op.opening_at ? new Date(op.opening_at).toLocaleDateString('pt-BR') : '—'}
-                  <span className="mx-2">·</span>
-                  <strong>Responsável:</strong> {op.owner ?? '—'}
-                </p>
-                <p>
-                  <strong>Fonte:</strong>{' '}
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
-                      {op.source_url}
-                    </a>
-                  ) : (
-                    <span>{op.source_url}</span>
-                  )}
-                </p>
-                {pendencias.length > 0 && (
-                  <p className="text-amber-700">
-                    <strong>Pendências ({pendencias.length}):</strong> {pendencias.join(', ')}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )
-        })}
-      </div>
+      {!loading && groups.overdue.length > 0 && (
+        <section className="mb-8 space-y-4">
+          <h2 className="text-xl font-semibold text-red-700">
+            Prazos vencidos ({groups.overdue.length})
+          </h2>
+          {groups.overdue.map((op) => (
+            <OpportunityCard key={op.id} op={op} />
+          ))}
+        </section>
+      )}
+      {!loading && groups.upcoming.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">Demais oportunidades ({groups.upcoming.length})</h2>
+          {groups.upcoming.map((op) => (
+            <OpportunityCard key={op.id} op={op} />
+          ))}
+        </section>
+      )}
     </div>
   )
 }

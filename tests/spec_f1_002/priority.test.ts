@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { calculateSuggestion, initialEvaluation, sortOpportunities, type AxisEvaluation, type PriorityAxis } from '../src/lib/priority'
+
+const axes: PriorityAxis[] = ['technical','financial','operational_logistics','equipment','expected_return']
+const approvedRule = { version: 2, essential_axes: axes, min_confidence: 0.8, state: 'aprovada' as const }
+const allMeet = (overrides: Partial<AxisEvaluation>[] = []) => axes.map((axis, index) => ({
+  opportunity_id: 'opp-1', axis, state: 'atende' as const, source: 'Ficha técnica revisada',
+  confidence: 0.9, note: 'Evidência revisada', rule_version: 2,
+  ...overrides[index],
+}))
+
+describe('SPEC-F1-002 — evaluation initialization', () => {
+  it('creates exactly five unknown axes for a ficha without reviewed evidence', () => {
+    const result = initialEvaluation({ id: 'opp-1' })
+    expect(result.evaluations).toHaveLength(5)
+    expect(result.evaluations.map((e) => e.axis)).toEqual(axes)
+    expect(result.evaluations.every((e) => e.state === 'desconhecido' && e.confidence === null && e.source === 'ficha')).toBe(true)
+  })
+})
+
+describe('suggestion rules', () => {
+  it('keeps all suggestions waiting while the rule is draft, even if fixture axes all meet', () => {
+    const suggestion = calculateSuggestion({ evaluations: allMeet(), rule: { ...approvedRule, state: 'rascunho' } })
+    expect(suggestion.label).toBe('Aguardar validação humana')
+    expect(suggestion.reasons).toHaveLength(5)
+    expect(suggestion.reasons.every((reason) => reason.includes('rascunho') || reason.includes('CL-004'))).toBe(true)
+  })
+
+  it('CA-1-05: approved rule plus five evidenced axes above threshold suggests priority with five reasons', () => {
+    const suggestion = calculateSuggestion({ evaluations: allMeet(), rule: approvedRule })
+    expect(suggestion.label).toBe('Prioridade sugerida')
+    expect(suggestion.reasons).toHaveLength(5)
+    expect(suggestion.reasons.every((reason) => reason.includes('fonte:') && reason.includes('confiança:'))).toBe(true)
+  })
+
+  it('CA-1-06: any unknown axis waits for human and names the axis', () => {
+    const evaluations = allMeet([{ state: 'desconhecido', source: null, confidence: null, note: 'Sem dado registrado' }])
+    const suggestion = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(suggestion.label).toBe('Aguardar validação humana')
+    expect(suggestion.reasons[0]).toContain('desconhecido')
+  })
+
+  it('an essential axis below threshold waits for human', () => {
+    const evaluations = allMeet([{ confidence: 0.79 }])
+    expect(calculateSuggestion({ evaluations, rule: approvedRule }).label).toBe('Aguardar validação humana')
+  })
+
+  it('a non-attending axis waits for human; it never creates a rejection/discard decision', () => {
+    const evaluations = allMeet([{ state: 'não atende', note: 'Impedimento identificado' }])
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe('Aguardar validação humana')
+    expect(JSON.stringify(result)).not.toContain('Não priorizada')
+  })
+
+  it('invalid rule or missing rule fails closed to human review', () => {
+    expect(calculateSuggestion({ evaluations: allMeet(), rule: null }).label).toBe('Aguardar validação humana')
+    expect(calculateSuggestion({ evaluations: allMeet(), rule: { ...approvedRule, state: 'inativa' } }).label).toBe('Aguardar validação humana')
+  })
+})
+
+describe('queue ordering', () => {
+  const now = Date.parse('2026-10-06T12:00:00Z')
+  const items = [
+    { id: 'late', opening_at: '2026-10-08T00:00:00Z', created: '2026-10-01', suggestion: 'Aguardar validação humana' as const },
+    { id: 'overdue', opening_at: '2026-10-05T00:00:00Z', created: '2026-10-03', suggestion: 'Aguardar validação humana' as const },
+    { id: 'unknown', opening_at: null, created: '2026-10-01', suggestion: 'Prioridade sugerida' as const },
+    { id: 'soon', question_deadline_at: '2026-10-07T00:00:00Z', created: '2026-10-02', suggestion: 'Prioridade sugerida' as const },
+  ]
+  it('keeps all items visible, separates overdue and sorts upcoming by nearest known date', () => {
+    const result = sortOpportunities(items, now)
+    expect(result.overdue.map((item) => item.id)).toEqual(['overdue'])
+    expect(result.upcoming.map((item) => item.id)).toEqual(['soon', 'late', 'unknown'])
+    expect(result.overdue.length + result.upcoming.length).toBe(items.length)
+  })
+})
