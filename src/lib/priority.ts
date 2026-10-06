@@ -79,13 +79,29 @@ export function calculateSuggestion({
   rule: PriorityRule | null | undefined
 }): Suggestion {
   const byAxis = new Map(evaluations.map((evaluation) => [evaluation.axis, evaluation]))
+  const ruleAxesAreValid =
+    !!rule &&
+    Array.isArray(rule.essential_axes) &&
+    rule.essential_axes.length > 0 &&
+    rule.essential_axes.every((axis) => (PRIORITY_AXES as readonly string[]).includes(axis)) &&
+    new Set(rule.essential_axes).size === rule.essential_axes.length
+  const ruleConfigurationIsValid =
+    !!rule &&
+    Number.isInteger(rule.version) &&
+    rule.version > 0 &&
+    ruleAxesAreValid &&
+    Number.isFinite(rule.min_confidence) &&
+    rule.min_confidence >= 0 &&
+    rule.min_confidence <= 1
 
-  if (!rule || rule.state !== 'aprovada') {
+  if (!rule || rule.state !== 'aprovada' || !ruleConfigurationIsValid) {
     const ruleMessage = !rule
       ? 'Não existe uma regra de prioridade configurada.'
       : rule.state === 'rascunho'
         ? 'A regra ainda é um rascunho; CL-004 precisa ser validado pela Diretoria.'
-        : 'A regra de prioridade está inativa.'
+        : rule.state !== 'aprovada'
+          ? 'A regra de prioridade está inativa.'
+          : 'A configuração da regra é inválida ou incompleta; prioridade automática bloqueada.'
     return {
       label: 'Aguardar validação humana',
       reasons: PRIORITY_AXES.map((axis) => {

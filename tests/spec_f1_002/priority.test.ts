@@ -40,9 +40,28 @@ describe('suggestion rules', () => {
     expect(suggestion.reasons[0]).toContain('desconhecido')
   })
 
-  it('an essential axis below threshold waits for human', () => {
-    const evaluations = allMeet([{ confidence: 0.79 }])
+  it.each([0.79, 0.8, 0.81])('applies the confidence boundary exactly at %s', (confidence) => {
+    const evaluations = allMeet([{ confidence }])
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe(confidence >= 0.8 ? 'Prioridade sugerida' : 'Aguardar validação humana')
+  })
+
+  it.each([null, -0.1, 1.1, Number.NaN])('rejects invalid confidence %s', (confidence) => {
+    const evaluations = allMeet([{ confidence }])
     expect(calculateSuggestion({ evaluations, rule: approvedRule }).label).toBe('Aguardar validação humana')
+  })
+
+  it('blocks an approved rule with missing, invalid or duplicate essential axes', () => {
+    const invalidRules = [
+      { ...approvedRule, essential_axes: [] },
+      { ...approvedRule, essential_axes: ['not-an-axis'] as unknown as PriorityAxis[] },
+      { ...approvedRule, essential_axes: ['technical', 'technical'] as PriorityAxis[] },
+    ]
+    for (const rule of invalidRules) {
+      const result = calculateSuggestion({ evaluations: allMeet(), rule })
+      expect(result.label).toBe('Aguardar validação humana')
+      expect(result.reasons[0]).toContain('inválida ou incompleta')
+    }
   })
 
   it('a non-attending axis waits for human; it never creates a rejection/discard decision', () => {
