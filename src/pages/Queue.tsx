@@ -126,24 +126,43 @@ export default function QueuePage() {
       {!loading && !error && items.length > 0 && (
         <div
           role="status"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/40 p-3 text-sm"
+          className="mb-6 flex flex-col gap-3 rounded-md border bg-muted/40 p-3 text-sm"
         >
           <p>
-            Na fila: {groups.overdue.length} com prazos vencidos e {groups.upcoming.length} demais
-            oportunidades. Todos os registros seguem disponíveis.
+            Na fila: {groups.overdue.length} com prazos vencidos, {groups.upcoming.length} com data
+            crítica conhecida e {groups.undated.length} sem data de vencimento informada. Todos os
+            registros seguem disponíveis.
           </p>
-          {groups.upcoming.length > 0 && (
-            <a
-              href="#demais-oportunidades"
-              className="font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
-            >
-              Ir para demais oportunidades ({groups.upcoming.length})
-            </a>
-          )}
+          <nav aria-label="Atalhos para grupos de oportunidades" className="flex flex-wrap gap-4">
+            {groups.overdue.length > 0 && (
+              <a
+                href="#prazos-vencidos"
+                className="font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+              >
+                Ir para prazos vencidos ({groups.overdue.length})
+              </a>
+            )}
+            {groups.upcoming.length > 0 && (
+              <a
+                href="#demais-oportunidades"
+                className="font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+              >
+                Ir para demais oportunidades ({groups.upcoming.length})
+              </a>
+            )}
+            {groups.undated.length > 0 && (
+              <a
+                href="#sem-data-vencimento"
+                className="font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+              >
+                Ir para sem data de vencimento informada ({groups.undated.length})
+              </a>
+            )}
+          </nav>
         </div>
       )}
       {!loading && groups.overdue.length > 0 && (
-        <section className="mb-8 space-y-4">
+        <section id="prazos-vencidos" tabIndex={-1} className="mb-8 space-y-4 scroll-mt-4">
           <h2 className="text-xl font-semibold text-red-700">
             Prazos vencidos ({groups.overdue.length})
           </h2>
@@ -153,9 +172,23 @@ export default function QueuePage() {
         </section>
       )}
       {!loading && groups.upcoming.length > 0 && (
-        <section id="demais-oportunidades" tabIndex={-1} className="scroll-mt-4 space-y-4">
+        <section id="demais-oportunidades" tabIndex={-1} className="mb-8 space-y-4 scroll-mt-4">
           <h2 className="text-xl font-semibold">Demais oportunidades ({groups.upcoming.length})</h2>
           {groups.upcoming.map((op) => (
+            <OpportunityCard key={op.id} op={op} />
+          ))}
+        </section>
+      )}
+      {!loading && groups.undated.length > 0 && (
+        <section id="sem-data-vencimento" tabIndex={-1} className="scroll-mt-4 space-y-4">
+          <h2 className="text-xl font-semibold">
+            Sem data de vencimento informada ({groups.undated.length})
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Estas fichas não têm data crítica de vencimento preenchida; isso não significa que o
+            edital não tenha prazo.
+          </p>
+          {groups.undated.map((op) => (
             <OpportunityCard key={op.id} op={op} />
           ))}
         </section>

@@ -119,10 +119,46 @@ describe('queue ordering', () => {
     { id: 'unknown', opening_at: null, created: '2026-10-01', suggestion: 'Prioridade sugerida' as const },
     { id: 'soon', question_deadline_at: '2026-10-07T00:00:00Z', created: '2026-10-02', suggestion: 'Prioridade sugerida' as const },
   ]
-  it('keeps all items visible, separates overdue and sorts upcoming by nearest known date', () => {
+  it('keeps known-dated items visible and separates undated records', () => {
     const result = sortOpportunities(items, now)
     expect(result.overdue.map((item) => item.id)).toEqual(['overdue'])
-    expect(result.upcoming.map((item) => item.id)).toEqual(['soon', 'late', 'unknown'])
-    expect(result.overdue.length + result.upcoming.length).toBe(items.length)
+    expect(result.upcoming.map((item) => item.id)).toEqual(['soon', 'late'])
+    expect(result.undated.map((item) => item.id)).toEqual(['unknown'])
+    expect(result.overdue.length + result.upcoming.length + result.undated.length).toBe(items.length)
+  })
+
+  it('separates undated records from records with known current or future critical dates', () => {
+    const allItems = [
+      { id: 'overdue', opening_at: '2026-10-05T00:00:00Z', visit_deadline_at: '2026-10-09T00:00:00Z' },
+      { id: 'today', opening_at: '2026-10-06T12:00:00Z' },
+      { id: 'future', opening_at: null, question_deadline_at: '2026-10-07T00:00:00Z' },
+      { id: 'partial-future', opening_at: null, question_deadline_at: 'invalid-date', challenge_deadline_at: '2026-10-09T00:00:00Z' },
+      { id: 'undated', opening_at: null, question_deadline_at: null, challenge_deadline_at: null, visit_deadline_at: null },
+      { id: 'invalid-only', opening_at: 'invalid-date', question_deadline_at: '2026-13-45', challenge_deadline_at: null, visit_deadline_at: null },
+    ]
+
+    const result = sortOpportunities(allItems, now)
+
+    expect(result.overdue.map((item) => item.id)).toEqual(['overdue'])
+    expect(result.upcoming.map((item) => item.id)).toEqual(['today', 'future', 'partial-future'])
+    expect(result.undated.map((item) => item.id)).toEqual(['invalid-only', 'undated'])
+
+    const allIds = [...result.overdue, ...result.upcoming, ...result.undated].map((item) => item.id)
+    expect(allIds).toHaveLength(allItems.length)
+    expect(new Set(allIds).size).toBe(allItems.length)
+    expect([...allIds].sort()).toEqual(allItems.map((item) => item.id).sort())
+  })
+
+  it('partitions every record into exactly one of the three groups', () => {
+    const result = sortOpportunities(items, now)
+    const groupIds = [
+      ...result.overdue.map((item) => item.id),
+      ...result.upcoming.map((item) => item.id),
+      ...result.undated.map((item) => item.id),
+    ]
+
+    expect(groupIds).toHaveLength(items.length)
+    expect(new Set(groupIds).size).toBe(items.length)
+    expect([...groupIds].sort()).toEqual(items.map((item) => item.id).sort())
   })
 })

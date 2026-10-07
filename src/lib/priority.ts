@@ -186,14 +186,16 @@ export function nextCriticalDate(opportunity: SortableOpportunity): number | nul
   return dates.length ? Math.min(...dates) : null
 }
 
-// Nunca filtra. Vencidas ficam visíveis no grupo próprio; demais por próxima data crítica,
-// desconhecida por último; sugestão prioritária desempata; created e id fecham ordenação estável.
+// Particiona todos os itens sem perda/duplicação. Vencidas, datas conhecidas atuais/futuras
+// e fichas sem data crítica válida ficam em grupos exclusivos. Em cada grupo, prioridade,
+// created e id mantêm ordenação estável quando as datas não diferenciam os registros.
 export function sortOpportunities<T extends SortableOpportunity>(
   items: T[],
   now = Date.now(),
 ): {
   overdue: T[]
   upcoming: T[]
+  undated: T[]
 } {
   const compare = (a: T, b: T) => {
     const aDate = nextCriticalDate(a)
@@ -216,8 +218,9 @@ export function sortOpportunities<T extends SortableOpportunity>(
   const upcoming = items
     .filter((item) => {
       const date = nextCriticalDate(item)
-      return date === null || date >= now
+      return date !== null && date >= now
     })
     .sort(compare)
-  return { overdue, upcoming }
+  const undated = items.filter((item) => nextCriticalDate(item) === null).sort(compare)
+  return { overdue, upcoming, undated }
 }
