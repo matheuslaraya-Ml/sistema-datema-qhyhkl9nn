@@ -51,6 +51,25 @@ describe('suggestion rules', () => {
     expect(calculateSuggestion({ evaluations, rule: approvedRule }).label).toBe('Aguardar validação humana')
   })
 
+  it.each(axes)('rejects confidence above one on every axis (%s)', (axis) => {
+    const evaluations = allMeet()
+    const index = axes.indexOf(axis)
+    evaluations[index] = { ...evaluations[index], confidence: 1.1 }
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe('Aguardar validação humana')
+    expect(result.reasons[index]).toContain('confiança inválida')
+  })
+
+  it('rejects out-of-range confidence even on a nonessential axis', () => {
+    const evaluations = allMeet().map((evaluation) =>
+      evaluation.axis === 'financial' ? { ...evaluation, confidence: 1.1 } : evaluation,
+    )
+    const rule = { ...approvedRule, essential_axes: ['technical'] as PriorityAxis[] }
+    const result = calculateSuggestion({ evaluations, rule })
+    expect(result.label).toBe('Aguardar validação humana')
+    expect(result.reasons[1]).toContain('confiança inválida')
+  })
+
   it('blocks an approved rule with an invalid threshold or version', () => {
     const invalidRules = [
       { ...approvedRule, min_confidence: -0.1 },

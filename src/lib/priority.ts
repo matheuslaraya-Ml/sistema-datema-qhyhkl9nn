@@ -71,6 +71,13 @@ export function initialEvaluation(
   }
 }
 
+function isValidConfidence(value: unknown): boolean {
+  return (
+    value === null ||
+    (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1)
+  )
+}
+
 export function calculateSuggestion({
   evaluations,
   rule,
@@ -115,6 +122,9 @@ export function calculateSuggestion({
   const reasons = PRIORITY_AXES.map((axis) => {
     const evaluation = byAxis.get(axis)
     if (!evaluation) return `${AXIS_LABELS[axis]}: desconhecido — avaliação ausente.`
+    if (!isValidConfidence(evaluation.confidence)) {
+      return `${AXIS_LABELS[axis]}: validar — confiança inválida; deve estar entre 0 e 1.`
+    }
     if (evaluation.state !== 'atende') {
       return `${AXIS_LABELS[axis]}: ${evaluation.state} — ${evaluation.note}`
     }
@@ -136,6 +146,7 @@ export function calculateSuggestion({
     const evaluation = byAxis.get(axis)
     return (
       !!evaluation &&
+      isValidConfidence(evaluation.confidence) &&
       evaluation.state === 'atende' &&
       !!evaluation.source &&
       (!rule.essential_axes.includes(axis) ||
