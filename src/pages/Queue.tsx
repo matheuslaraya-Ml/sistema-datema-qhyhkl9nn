@@ -123,6 +123,25 @@ export default function QueuePage() {
       {!loading && !error && items.length === 0 && (
         <p className="text-muted-foreground">Nenhuma oportunidade cadastrada ainda.</p>
       )}
+      {!loading && !error && items.length > 0 && (
+        <div
+          role="status"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/40 p-3 text-sm"
+        >
+          <p>
+            Na fila: {groups.overdue.length} com prazos vencidos e {groups.upcoming.length} demais
+            oportunidades. Todos os registros seguem disponíveis.
+          </p>
+          {groups.upcoming.length > 0 && (
+            <a
+              href="#demais-oportunidades"
+              className="font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
+            >
+              Ir para demais oportunidades ({groups.upcoming.length})
+            </a>
+          )}
+        </div>
+      )}
       {!loading && groups.overdue.length > 0 && (
         <section className="mb-8 space-y-4">
           <h2 className="text-xl font-semibold text-red-700">
@@ -134,7 +153,7 @@ export default function QueuePage() {
         </section>
       )}
       {!loading && groups.upcoming.length > 0 && (
-        <section className="space-y-4">
+        <section id="demais-oportunidades" tabIndex={-1} className="scroll-mt-4 space-y-4">
           <h2 className="text-xl font-semibold">Demais oportunidades ({groups.upcoming.length})</h2>
           {groups.upcoming.map((op) => (
             <OpportunityCard key={op.id} op={op} />
