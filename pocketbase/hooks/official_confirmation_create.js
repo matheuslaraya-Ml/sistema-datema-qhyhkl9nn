@@ -1,4 +1,5 @@
 // SPEC-F1-003 task 17a7c529 — registro de conferência oficial (CA-1-09/CA-1-11).
+// Redeploy 2026-10-08: garante carregamento do hook no runtime (lição da 0010).
 // Hook de REQUISIÇÃO em official_confirmations (lógica toda inline; um hook por arquivo):
 // valida papel (401/403), estado canônico, URL http/https APENAS como referência
 // (nenhum download/fetch server-side — RN-14A), status observado obrigatório e motivo
