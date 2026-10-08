@@ -9,6 +9,16 @@ import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
 import { loadPriorityForOpportunities, type PrioritizedOpportunity } from '@/services/priority'
 import { loadAuditTrail, type AuditEntry } from '@/services/review'
 import { canReviewAxis, sanitizeReview, type ReviewResult } from '@/lib/review'
+import {
+  loadConfirmations,
+  createConfirmation,
+  type OfficialConfirmation,
+} from '@/services/confirmation'
+import {
+  canRegisterConfirmation,
+  validateConfirmation,
+  CONFIRMATION_STATES,
+} from '@/lib/confirmation'
 import { axisLabel } from '@/lib/priority'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -211,10 +221,154 @@ function AuditTrail({ entries }: { entries: AuditEntry[] }) {
   )
 }
 
+function ConfirmationSection({
+  opportunityId,
+  confirmations,
+  onSaved,
+}: {
+  opportunityId: string
+  confirmations: OfficialConfirmation[]
+  onSaved: () => void
+}) {
+  const [form, setForm] = useState({
+    state: 'Confirmada',
+    portal_url: '',
+    status_observed: '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async () => {
+    const result = validateConfirmation({
+      state: form.state,
+      portal_url: form.portal_url,
+      status_observed: form.status_observed,
+    })
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      await createConfirmation({
+        opportunityId,
+        portalUrl: result.value.portal_url ?? '',
+        statusObserved: result.value.status_observed,
+        state: result.value.state,
+      })
+      setForm({ state: 'Confirmada', portal_url: '', status_observed: '' })
+      onSaved()
+    } catch (err) {
+      const message =
+        (err as { response?: { message?: string } })?.response?.message ||
+        'Não foi possível registrar a conferência.'
+      setError(message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="mt-6">
+      <h2 className="text-lg font-semibold mb-2">Conferência no portal oficial</h2>
+      {confirmations.length > 0 && (
+        <ul className="space-y-3 text-sm mb-4">
+          {confirmations.map((confirmation) => (
+            <li key={confirmation.id} className="border-b border-border/50 pb-2">
+              <p>
+                <strong>{confirmation.state}</strong>
+                {confirmation.portal_url && (
+                  <>
+                    {' · '}
+                    <a
+                      href={confirmation.portal_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline break-all"
+                    >
+                      {confirmation.portal_url}
+                    </a>
+                  </>
+                )}
+              </p>
+              <p className="text-muted-foreground">
+                {confirmation.checked_name || 'Conferente não informado'} ·{' '}
+                {new Date(confirmation.checked_at || confirmation.created).toLocaleString('pt-BR')}
+              </p>
+              <p className="text-muted-foreground">
+                Status observado: {confirmation.status_observed}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {confirmations.length === 0 && (
+        <p className="text-sm text-muted-foreground mb-4">
+          Nenhuma conferência registrada ainda para esta ficha.
+        </p>
+      )}
+      <div className="rounded-md border bg-muted/30 p-3 space-y-2">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-sm space-y-1">
+            <span className="font-medium">Estado da conferência</span>
+            <Select
+              value={form.state}
+              onValueChange={(value) => setForm((previous) => ({ ...previous, state: value }))}
+            >
+              <SelectTrigger aria-label="Estado da conferência">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CONFIRMATION_STATES.map((state) => (
+                  <SelectItem key={state} value={state}>
+                    {state}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="text-sm space-y-1">
+            <span className="font-medium">URL oficial (apenas referência http/https)</span>
+            <Input
+              value={form.portal_url}
+              onChange={(event) =>
+                setForm((previous) => ({ ...previous, portal_url: event.target.value }))
+              }
+              placeholder="https://portal.do-orgao.gov.br/…"
+            />
+          </label>
+        </div>
+        <label className="text-sm space-y-1 block">
+          <span className="font-medium">Status observado (obrigatório)</span>
+          <Textarea
+            value={form.status_observed}
+            onChange={(event) =>
+              setForm((previous) => ({ ...previous, status_observed: event.target.value }))
+            }
+            rows={2}
+            placeholder="O que você viu no portal (ex.: edital publicado, prazo de impugnação até…)"
+          />
+        </label>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={submit} disabled={saving}>
+            {saving ? 'Registrando…' : 'Registrar conferência'}
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            Fica registrado quem conferiu, quando, o portal e o status observado.
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function OpportunityPage() {
   const { id } = useParams<{ id: string }>()
   const [op, setOp] = useState<PrioritizedOpportunity | null>(null)
   const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [confirmations, setConfirmations] = useState<OfficialConfirmation[]>([])
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const user = currentUser() as AuthUser | null
@@ -235,6 +389,14 @@ export default function OpportunityPage() {
             if (active) setAudit(entries)
           } catch {
             if (active) setAudit([])
+          }
+        }
+        if (active) {
+          try {
+            const confirmationEntries = await loadConfirmations(id)
+            if (active) setConfirmations(confirmationEntries)
+          } catch {
+            if (active) setConfirmations([])
           }
         }
       })
@@ -368,6 +530,50 @@ export default function OpportunityPage() {
             <h2 className="text-lg font-semibold mb-2">Histórico de revisões</h2>
             <AuditTrail entries={audit} />
           </section>
+
+          {canRegisterConfirmation(user.role) && (
+            <ConfirmationSection
+              opportunityId={op.id}
+              confirmations={confirmations}
+              onSaved={() => setReloadKey((key) => key + 1)}
+            />
+          )}
+          {!canRegisterConfirmation(user.role) && confirmations.length > 0 && (
+            <section className="mt-6">
+              <h2 className="text-lg font-semibold mb-2">Conferência no portal oficial</h2>
+              <ul className="space-y-3 text-sm">
+                {confirmations.map((confirmation) => (
+                  <li key={confirmation.id} className="border-b border-border/50 pb-2">
+                    <p>
+                      <strong>{confirmation.state}</strong>
+                      {confirmation.portal_url && (
+                        <>
+                          {' · '}
+                          <a
+                            href={confirmation.portal_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline break-all"
+                          >
+                            {confirmation.portal_url}
+                          </a>
+                        </>
+                      )}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {confirmation.checked_name || 'Conferente não informado'} ·{' '}
+                      {new Date(confirmation.checked_at || confirmation.created).toLocaleString(
+                        'pt-BR',
+                      )}
+                    </p>
+                    <p className="text-muted-foreground">
+                      Status observado: {confirmation.status_observed}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </CardContent>
       </Card>
     </div>
