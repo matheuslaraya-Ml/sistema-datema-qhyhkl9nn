@@ -1,4 +1,9 @@
 // SPEC-F1-002 task a263a4a1 — lógica pura e determinística de avaliação/sugestão.
+// Correção 2026-10-08: confiança desconhecida é null (nunca 0). O PocketBase v0.36
+// trata campos number como não-nulos (vazio vira 0), então a fonte ativa da confiança
+// passa a ser o campo JSON confidence_json; a coluna number legado só é consultada
+// quando confidence_json está ausente, e o 0 legado é tratado como desconhecido
+// (0 é o default do campo e não distingue "zero real" de "vazio").
 export const PRIORITY_AXES = [
   'technical',
   'financial',
@@ -17,7 +22,10 @@ export interface AxisEvaluation {
   axis: PriorityAxis
   state: AxisState
   source: string | null
+  /** Legado (number não-nulo no PocketBase v0.36): ignorado quando confidence_json existe. */
   confidence: number | null
+  /** Fonte ativa: null = desconhecida; número finito 0..1 = valor real. */
+  confidence_json?: unknown
   note: string
   rule_version: number | null
   updated_by?: string | null
@@ -64,6 +72,7 @@ export function initialEvaluation(
       state: 'desconhecido',
       source: `ficha:${opportunity.id}`,
       confidence: null,
+      confidence_json: null,
       note: `Ainda não há evidência revisada para ${AXIS_LABELS[axis].toLowerCase()}; requer validação humana.`,
       rule_version: 1,
       evaluated_at: now,
@@ -76,6 +85,28 @@ function isValidConfidence(value: unknown): boolean {
     value === null ||
     (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1)
   )
+}
+
+// Fonte ativa: confidence_json (JSON aceita null no PocketBase v0.36). Sem confidence_json,
+// consulta o legado: 0 é tratado como desconhecido (default do campo number, não valor real);
+// valores legados reais (≠0, dentro de 0..1) são preservados. Inválido vira NaN e falha fechada.
+export function confidenceFromRecord(
+  evaluation: Pick<AxisEvaluation, 'confidence' | 'confidence_json'>,
+): number | null {
+  if (evaluation.confidence_json !== undefined) {
+    const value = evaluation.confidence_json
+    if (value === null) return null
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1) {
+      return value
+    }
+    return Number.NaN
+  }
+  const legacy = evaluation.confidence
+  if (legacy === undefined || legacy === null) return null
+  if (typeof legacy === 'number' && Number.isFinite(legacy) && legacy >= 0 && legacy <= 1) {
+    return legacy === 0 ? null : legacy
+  }
+  return Number.NaN
 }
 
 export function calculateSuggestion({
@@ -122,7 +153,8 @@ export function calculateSuggestion({
   const reasons = PRIORITY_AXES.map((axis) => {
     const evaluation = byAxis.get(axis)
     if (!evaluation) return `${AXIS_LABELS[axis]}: desconhecido — avaliação ausente.`
-    if (!isValidConfidence(evaluation.confidence)) {
+    const confidence = confidenceFromRecord(evaluation)
+    if (!isValidConfidence(confidence)) {
       return `${AXIS_LABELS[axis]}: validar — confiança inválida; deve estar entre 0 e 1.`
     }
     if (evaluation.state !== 'atende') {
@@ -133,26 +165,23 @@ export function calculateSuggestion({
     }
     if (
       rule.essential_axes.includes(axis) &&
-      (evaluation.confidence === null ||
-        !Number.isFinite(evaluation.confidence) ||
-        evaluation.confidence < rule.min_confidence)
+      (confidence === null || confidence < rule.min_confidence)
     ) {
       return `${AXIS_LABELS[axis]}: validar — confiança abaixo do mínimo aprovado.`
     }
-    return `${AXIS_LABELS[axis]}: atende — fonte: ${evaluation.source}; confiança: ${evaluation.confidence ?? 'não informada'}.`
+    return `${AXIS_LABELS[axis]}: atende — fonte: ${evaluation.source}; confiança: ${confidence ?? 'não informada'}.`
   })
 
   const ready = PRIORITY_AXES.every((axis) => {
     const evaluation = byAxis.get(axis)
+    if (!evaluation) return false
+    const confidence = confidenceFromRecord(evaluation)
     return (
-      !!evaluation &&
-      isValidConfidence(evaluation.confidence) &&
+      isValidConfidence(confidence) &&
       evaluation.state === 'atende' &&
       !!evaluation.source &&
       (!rule.essential_axes.includes(axis) ||
-        (evaluation.confidence !== null &&
-          Number.isFinite(evaluation.confidence) &&
-          evaluation.confidence >= rule.min_confidence))
+        (confidence !== null && confidence >= rule.min_confidence))
     )
   })
 

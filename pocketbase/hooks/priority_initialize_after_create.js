@@ -35,7 +35,7 @@ onRecordAfterCreateSuccess((e) => {
     evaluation.set('axis', axis)
     evaluation.set('state', 'desconhecido')
     evaluation.set('source', `ficha:${opportunity.id}`)
-    evaluation.set('confidence', null)
+    evaluation.set('confidence_json', null)
     evaluation.set(
       'note',
       'Ainda não há evidência revisada para este eixo; requer validação humana.',

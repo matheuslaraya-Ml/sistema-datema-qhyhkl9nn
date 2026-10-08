@@ -68,6 +68,10 @@ export async function loadEvaluations(
       .collection('priority_evaluations')
       .getFullList({ filter: safeFilter, sort: 'axis' })) as unknown as PriorityEvaluationRecord[]
     for (const record of records) {
+      // confidence_json é a fonte ativa da confiança (JSON aceita null); a coluna
+      // number legado fica oculta no schema. Normaliza ausência para null.
+      const withJson = record as unknown as { confidence_json?: unknown }
+      if (withJson.confidence_json === undefined) withJson.confidence_json = null
       const bucket = result.get(record.opportunity_id)
       if (bucket) bucket.push(record)
     }

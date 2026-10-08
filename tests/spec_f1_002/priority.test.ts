@@ -162,3 +162,71 @@ describe('queue ordering', () => {
     expect([...groupIds].sort()).toEqual(items.map((item) => item.id).sort())
   })
 })
+
+describe('SPEC-F1-002 correção — confiança desconhecida é null (nunca 0)', () => {
+  const baseRecord = {
+    opportunity_id: 'opp-1',
+    state: 'atende' as const,
+    source: 'Ficha técnica revisada',
+    note: 'Evidência revisada',
+    rule_version: 2,
+  }
+
+  it('usa confidence_json numérico válido como fonte ativa da confiança', () => {
+    const evaluations = axes.map((axis) => ({ ...baseRecord, axis, confidence_json: 0.9 }))
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe('Prioridade sugerida')
+    expect(result.reasons[0]).toContain('confiança: 0.9')
+  })
+
+  it('preserva zero real informado em confidence_json (diferente do default legado)', () => {
+    const rule = { ...approvedRule, essential_axes: ['technical'] as PriorityAxis[] }
+    const evaluations = axes.map((axis) => ({
+      ...baseRecord,
+      axis,
+      confidence_json: axis === 'financial' ? 0 : 0.9,
+    }))
+    const result = calculateSuggestion({ evaluations, rule })
+    expect(result.label).toBe('Prioridade sugerida')
+    expect(result.reasons[1]).toContain('confiança: 0')
+  })
+
+  it('confidence_json null vence o legado confidence=0 e mantém o eixo desconhecido', () => {
+    const evaluations = axes.map((axis, index) => ({
+      ...baseRecord,
+      axis,
+      state: index === 0 ? ('desconhecido' as const) : ('atende' as const),
+      source: index === 0 ? null : baseRecord.source,
+      confidence: index === 0 ? 0 : 0.9,
+      confidence_json: index === 0 ? null : 0.9,
+    }))
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe('Aguardar validação humana')
+    expect(result.reasons[0]).toContain('desconhecido')
+    expect(result.reasons[0]).not.toContain('confiança inválida')
+  })
+
+  it.each([1.1, -0.1, '0.9', true])('falha fechada em confidence_json inválido (%s)', (value) => {
+    const evaluations = axes.map((axis, index) => ({
+      ...baseRecord,
+      axis,
+      confidence_json: index === 0 ? value : 0.9,
+    }))
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe('Aguardar validação humana')
+    expect(result.reasons[0]).toContain('confiança inválida')
+  })
+
+  it('sem confidence_json e sem confidence, o eixo permanece desconhecido', () => {
+    const evaluations = axes.map((axis, index) => ({
+      ...baseRecord,
+      axis,
+      state: index === 0 ? ('desconhecido' as const) : ('atende' as const),
+      source: index === 0 ? null : baseRecord.source,
+      confidence: index === 0 ? undefined : 0.9,
+    }))
+    const result = calculateSuggestion({ evaluations, rule: approvedRule })
+    expect(result.label).toBe('Aguardar validação humana')
+    expect(result.reasons[0]).toContain('desconhecido')
+  })
+})
