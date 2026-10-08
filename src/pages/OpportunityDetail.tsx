@@ -1,15 +1,27 @@
-// SPEC-F1-002 — ficha mostra sugestão e os cinco eixos com origem, incerteza e confiança.
-// Esta task é somente leitura; edição/revisão humana e auditoria pertencem à task seguinte.
+// SPEC-F1-002 — ficha mostra sugestão, cinco eixos, revisão humana com justificativa
+// (CA-1-07/08) e histórico auditável. Revisão restrita a comercial_licitacoes/engenharia;
+// nenhuma ação automática descarta oportunidade ("Não priorizada" não existe como estado).
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
-import { currentUser } from '@/lib/auth'
+import { currentUser, canReviewAxis, type AuthUser } from '@/lib/auth'
 import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
 import { loadPriorityForOpportunities, type PrioritizedOpportunity } from '@/services/priority'
+import { loadAuditTrail, type AuditEntry } from '@/services/review'
+import { sanitizeReview, type ReviewResult } from '@/lib/review'
 import { axisLabel } from '@/lib/priority'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -20,11 +32,192 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
+const STATES: { value: string; label: string }[] = [
+  { value: 'atende', label: 'Atende' },
+  { value: 'não atende', label: 'Não atende' },
+  { value: 'desconhecido', label: 'Desconhecido' },
+  { value: 'validar', label: 'Validar' },
+]
+
+interface ReviewFormState {
+  state: string
+  source: string
+  confidence: string
+  note: string
+  justification: string
+}
+
+function confidenceToInput(value: unknown): string {
+  if (value === null || value === undefined || value === '') return ''
+  return String(value)
+}
+
+function AxisReviewForm({
+  evaluation,
+  onSaved,
+}: {
+  evaluation: PrioritizedOpportunity['evaluations'][number]
+  onSaved: () => void
+}) {
+  const [form, setForm] = useState<ReviewFormState>({
+    state: evaluation.state,
+    source: evaluation.source ?? '',
+    confidence: confidenceToInput(evaluation.confidence_json),
+    note: evaluation.note ?? '',
+    justification: '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const update = (patch: Partial<ReviewFormState>) =>
+    setForm((previous) => ({ ...previous, ...patch }))
+
+  const submit = async () => {
+    const confidence_json =
+      form.confidence.trim() === '' ? null : Number(form.confidence.trim().replace(',', '.'))
+    const result: ReviewResult = sanitizeReview({
+      state: form.state,
+      source: form.source,
+      confidence_json,
+      note: form.note,
+      justification: form.justification,
+    })
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      await pb.collection('priority_evaluations').update(evaluation.id, {
+        state: result.value.state,
+        source: result.value.source,
+        confidence_json: result.value.confidence_json,
+        note: result.value.note,
+        justification: form.justification.trim(),
+      })
+      onSaved()
+    } catch (err) {
+      const message =
+        (err as { response?: { message?: string } })?.response?.message ||
+        'Não foi possível salvar a revisão.'
+      setError(message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="mt-2 rounded-md border bg-muted/30 p-3 space-y-2">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-sm space-y-1">
+          <span className="font-medium">Estado</span>
+          <Select value={form.state} onValueChange={(value) => update({ state: value })}>
+            <SelectTrigger aria-label="Estado do eixo">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATES.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label className="text-sm space-y-1">
+          <span className="font-medium">Confiança (0 a 1; vazio = desconhecida)</span>
+          <Input
+            value={form.confidence}
+            onChange={(event) => update({ confidence: event.target.value })}
+            inputMode="decimal"
+            placeholder="Ex.: 0,9 — vazio para desconhecida"
+          />
+        </label>
+      </div>
+      <label className="text-sm space-y-1 block">
+        <span className="font-medium">Fonte</span>
+        <Input
+          value={form.source}
+          onChange={(event) => update({ source: event.target.value })}
+          placeholder="De onde vem esta informação"
+        />
+      </label>
+      <label className="text-sm space-y-1 block">
+        <span className="font-medium">Nota</span>
+        <Textarea
+          value={form.note}
+          onChange={(event) => update({ note: event.target.value })}
+          rows={2}
+        />
+      </label>
+      <label className="text-sm space-y-1 block">
+        <span className="font-medium">Justificativa (obrigatória, mín. 10 caracteres)</span>
+        <Textarea
+          value={form.justification}
+          onChange={(event) => update({ justification: event.target.value })}
+          rows={2}
+          placeholder="Por que você está alterando este eixo"
+        />
+      </label>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <div className="flex items-center gap-2">
+        <Button size="sm" onClick={submit} disabled={saving}>
+          {saving ? 'Salvando…' : 'Salvar revisão'}
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          A alteração fica registrada com autor, data e valores anterior/novo.
+        </span>
+      </div>
+    </div>
+  )
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  state: 'Estado',
+  source: 'Fonte',
+  confidence_json: 'Confiança',
+  note: 'Nota',
+}
+
+function AuditTrail({ entries }: { entries: AuditEntry[] }) {
+  if (entries.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Nenhuma revisão registrada ainda para esta ficha.
+      </p>
+    )
+  }
+  return (
+    <ul className="space-y-3 text-sm">
+      {entries.map((entry) => (
+        <li key={entry.id} className="border-b border-border/50 pb-2">
+          <p>
+            <strong>
+              {FIELD_LABELS[entry.field_name.split('.').pop() ?? ''] ?? entry.field_name}
+            </strong>
+            {' — '}
+            {entry.old_value === '' ? 'vazio' : entry.old_value} →{' '}
+            {entry.new_value === '' ? 'vazio' : entry.new_value}
+          </p>
+          <p className="text-muted-foreground">
+            {entry.actor_name || 'Autor não informado'} ·{' '}
+            {new Date(entry.created).toLocaleString('pt-BR')}
+          </p>
+          <p className="text-muted-foreground">Justificativa: {entry.justification}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function OpportunityPage() {
   const { id } = useParams<{ id: string }>()
   const [op, setOp] = useState<PrioritizedOpportunity | null>(null)
+  const [audit, setAudit] = useState<AuditEntry[]>([])
   const [error, setError] = useState<string | null>(null)
-  const user = currentUser()
+  const [reloadKey, setReloadKey] = useState(0)
+  const user = currentUser() as AuthUser | null
 
   useEffect(() => {
     if (!user || !id) return
@@ -34,6 +227,16 @@ export default function OpportunityPage() {
       .then(async (record) => {
         const [prioritized] = await loadPriorityForOpportunities([record as unknown as Opportunity])
         if (active) setOp(prioritized)
+        if (active) {
+          try {
+            const entries = await loadAuditTrail(
+              prioritized.evaluations.map((evaluation) => evaluation.id),
+            )
+            if (active) setAudit(entries)
+          } catch {
+            if (active) setAudit([])
+          }
+        }
       })
       .catch(() => {
         if (active) setError('Ficha não encontrada ou acesso negado.')
@@ -41,7 +244,7 @@ export default function OpportunityPage() {
     return () => {
       active = false
     }
-  }, [id, user?.id])
+  }, [id, user?.id, reloadKey])
 
   if (!user) return null
   if (error)
@@ -60,6 +263,7 @@ export default function OpportunityPage() {
   const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString('pt-BR') : null)
   const fmtMoney = (v: number | null) =>
     v === null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  const canReview = canReviewAxis(user.role)
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-3xl">
@@ -128,11 +332,20 @@ export default function OpportunityPage() {
             </p>
             <ul className="space-y-2 text-sm text-amber-900">
               {op.evaluations.map((evaluation) => (
-                <li key={evaluation.axis} className="border-t border-amber-200 pt-2">
+                <li
+                  key={evaluation.id ?? evaluation.axis}
+                  className="border-t border-amber-200 pt-2"
+                >
                   <strong>{axisLabel(evaluation.axis)}:</strong> {evaluation.state} · fonte:{' '}
                   {evaluation.source ?? 'não informada'} · confiança:{' '}
-                  {evaluation.confidence ?? 'não informada'}
+                  {evaluation.confidence_json ?? 'não informada'}
                   <div>{evaluation.note}</div>
+                  {canReview && (
+                    <AxisReviewForm
+                      evaluation={evaluation}
+                      onSaved={() => setReloadKey((key) => key + 1)}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -150,6 +363,11 @@ export default function OpportunityPage() {
               </ul>
             </div>
           )}
+
+          <section className="mt-6">
+            <h2 className="text-lg font-semibold mb-2">Histórico de revisões</h2>
+            <AuditTrail entries={audit} />
+          </section>
         </CardContent>
       </Card>
     </div>
