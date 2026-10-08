@@ -44,10 +44,17 @@ onRecordUpdateRequest((e) => {
     const raw = body.confidence_json
     if (raw === null) {
       confidence = null
-    } else if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= 1) {
-      confidence = raw
-    } else {
+    } else if (typeof raw === 'boolean') {
       throw new BadRequestError('Confiança deve ser vazia (desconhecida) ou número entre 0 e 1.')
+    } else {
+      // Números do corpo da requisição chegam como valores wrapped do Go (typeof != 'number');
+      // Number() normaliza antes de validar o intervalo 0..1.
+      const n = Number(raw)
+      if (Number.isFinite(n) && n >= 0 && n <= 1) {
+        confidence = n
+      } else {
+        throw new BadRequestError('Confiança deve ser vazia (desconhecida) ou número entre 0 e 1.')
+      }
     }
   }
 
