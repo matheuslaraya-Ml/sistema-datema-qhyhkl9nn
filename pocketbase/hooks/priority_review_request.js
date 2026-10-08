@@ -1,4 +1,5 @@
 // SPEC-F1-002 task e804fdce — revisão humana da prioridade (CA-1-07/08).
+// Redeploy 2026-10-08: garante boot do backend com a migração 0010 pendente.
 // Hook de REQUISIÇÃO único em priority_evaluations (lógica toda inline; sem hooks
 // aninhados — o JSVM não permite registrar hook dentro de callback): valida papel
 // (401/403), justificativa obrigatória (400), estados e confiança (400) ANTES de salvar;
