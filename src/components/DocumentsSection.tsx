@@ -2,13 +2,14 @@
 // Upload seguro no cliente: checksum SHA-256 (crypto.subtle) e assinatura (magic bytes)
 // calculados ANTES do envio; o hook server-side revalida tudo. Inventário esperado vs
 // recebido; retificação marca anterior como Superado (CA-1-12).
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   uploadDocument,
   updateInventoryState,
   loadDocuments,
   loadInventory,
   fileUrl,
+  fileToken,
   type DocumentRecord,
   type InventoryItem,
 } from '@/services/documents'
@@ -62,8 +63,20 @@ export function DocumentsSection({
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [token, setToken] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const canManage = canManageDocuments(userRole)
+
+  // Token de arquivo (download protegido): buscado uma vez por seção.
+  useEffect(() => {
+    let active = true
+    fileToken().then((value) => {
+      if (active) setToken(value)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Carrega documentos e inventário (reloadKey dispara recarga após cada ação).
   if (loaded !== reloadKey) {
@@ -242,7 +255,7 @@ export function DocumentsSection({
               </p>
               {doc.file && (
                 <a
-                  href={fileUrl(doc)}
+                  href={fileUrl(doc, token)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm underline"

@@ -91,8 +91,18 @@ export async function uploadDocument(input: UploadInput): Promise<DocumentRecord
 }
 
 // Download protegido: exige token de arquivo (autorização por sessão), nunca URL pública.
-export async function fileUrl(record: DocumentRecord): Promise<string> {
+// O token vem de pb.files.getToken() (POST /api/files/token) e é buscado UMA vez por
+// seção; a montagem da URL é síncrona para uso direto no href.
+export async function fileToken(): Promise<string> {
+  try {
+    return await pb.files.getToken()
+  } catch {
+    return ''
+  }
+}
+
+export function fileUrl(record: DocumentRecord, token: string): string {
   if (!record.file) return ''
-  const token = await pb.files.getToken()
-  return `${pb.baseURL}/api/files/documents/${record.id}/${record.file}?token=${token}`
+  const suffix = token ? `?token=${token}` : ''
+  return `${pb.baseURL}/api/files/documents/${record.id}/${record.file}${suffix}`
 }
