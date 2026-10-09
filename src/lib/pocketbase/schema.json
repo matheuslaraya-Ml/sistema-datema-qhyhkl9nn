@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T20:07:41.217Z",
+  "generatedAt": "2026-10-09T17:42:04.566Z",
   "collections": [
     {
       "name": "users",
@@ -745,6 +745,263 @@
       ],
       "indexes": [
         "CREATE INDEX idx_official_confirmations_opportunity ON official_confirmations (opportunity_id)"
+      ]
+    },
+    {
+      "name": "documents",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "document_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "aviso",
+            "edital",
+            "termo de referência/projeto básico",
+            "planilha",
+            "especificação técnica",
+            "cronograma",
+            "minuta",
+            "matriz de riscos",
+            "retificação",
+            "esclarecimento",
+            "ata",
+            "anexo",
+            "outro"
+          ]
+        },
+        {
+          "name": "original_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "file",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reference_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "version_label",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "state",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Localizado",
+            "Não localizado",
+            "Ilegível",
+            "Duplicado",
+            "Superado",
+            "Conflitante",
+            "Validar"
+          ]
+        },
+        {
+          "name": "error_code",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "checksum",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "uploaded_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "uploaded_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "uploaded_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "supersedes",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "documents"
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_documents_opportunity ON documents (opportunity_id)",
+        "CREATE INDEX idx_documents_checksum ON documents (opportunity_id, checksum)"
+      ]
+    },
+    {
+      "name": "document_inventory",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "update": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "document_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "aviso",
+            "edital",
+            "termo de referência/projeto básico",
+            "planilha",
+            "especificação técnica",
+            "cronograma",
+            "minuta",
+            "matriz de riscos",
+            "retificação",
+            "esclarecimento",
+            "ata",
+            "anexo",
+            "outro"
+          ]
+        },
+        {
+          "name": "required",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "state",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Localizado",
+            "Não localizado",
+            "Ilegível",
+            "Duplicado",
+            "Superado",
+            "Conflitante",
+            "Validar"
+          ]
+        },
+        {
+          "name": "document_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "documents"
+        },
+        {
+          "name": "checked_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "checked_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "checked_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_inventory_unique ON document_inventory (opportunity_id, document_type)"
       ]
     }
   ]

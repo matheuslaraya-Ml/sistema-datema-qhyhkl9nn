@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
+import { DocumentsSection } from '@/components/DocumentsSection'
 import { currentUser, type AuthUser } from '@/lib/auth'
 import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
 import { loadPriorityForOpportunities, type PrioritizedOpportunity } from '@/services/priority'
@@ -19,6 +20,24 @@ import {
   validateConfirmation,
   CONFIRMATION_STATES,
 } from '@/lib/confirmation'
+import {
+  loadDocuments,
+  loadInventory,
+  uploadDocument,
+  updateInventoryState,
+  createInventoryItem,
+  fileUrl,
+  type DocumentRecord,
+  type InventoryItem,
+} from '@/services/documents'
+import {
+  sha256Hex,
+  detectMagicType,
+  canManageDocuments,
+  DOCUMENT_TYPES,
+  INVENTORY_STATES,
+  MAX_UPLOAD_BYTES,
+} from '@/lib/documents'
 import { axisLabel } from '@/lib/priority'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -530,6 +549,13 @@ export default function OpportunityPage() {
             <h2 className="text-lg font-semibold mb-2">Histórico de revisões</h2>
             <AuditTrail entries={audit} />
           </section>
+
+          <DocumentsSection
+            opportunityId={op.id}
+            userRole={user.role}
+            reloadKey={reloadKey}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
 
           {canRegisterConfirmation(user.role) && (
             <ConfirmationSection
