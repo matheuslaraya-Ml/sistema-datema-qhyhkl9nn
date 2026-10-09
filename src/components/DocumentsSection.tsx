@@ -54,7 +54,7 @@ export function DocumentsSection({
 }) {
   const [docs, setDocs] = useState<DocumentRecord[]>([])
   const [inventory, setInventory] = useState<InventoryItem[]>([])
-  const [loaded, setLoaded] = useState(0)
+  const [loaded, setLoaded] = useState(-1)
   const [form, setForm] = useState({
     document_type: 'edital',
     reference_url: '',
