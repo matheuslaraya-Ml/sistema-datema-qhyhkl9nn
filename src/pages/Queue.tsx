@@ -82,14 +82,23 @@ export default function QueuePage() {
   useEffect(() => {
     if (!user) return
     let active = true
-    pb.collection('opportunities')
-      .getFullList({ sort: '-created' })
-      .then((records) => loadPriorityForOpportunities(records as unknown as Opportunity[]))
-      .then((prioritized) => {
-        if (active) setItems(prioritized)
+    // Sessão pode estar expirada com o usuário ainda em cache: a API devolve 200 com
+    // lista vazia (a regra nega sem auth) e a fila pareceria vazia, sem erro. Revalida
+    // a sessão antes de carregar; falha limpa o storage e o onAuthChange leva ao login.
+    pb.collection('users')
+      .authRefresh()
+      .then(() => {
+        if (!active) return null
+        return pb
+          .collection('opportunities')
+          .getFullList({ sort: '-created' })
+          .then((records) => loadPriorityForOpportunities(records as unknown as Opportunity[]))
+          .then((prioritized) => {
+            if (active) setItems(prioritized)
+          })
       })
       .catch(() => {
-        if (active) setError('Não foi possível carregar as oportunidades e suas avaliações.')
+        pb.authStore.clear()
       })
       .finally(() => {
         if (active) setLoading(false)
