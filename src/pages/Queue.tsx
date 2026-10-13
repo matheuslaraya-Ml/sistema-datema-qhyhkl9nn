@@ -77,7 +77,16 @@ export default function QueuePage() {
   const user = currentUser()
   const navigate = useNavigate()
 
-  useEffect(() => onAuthChange(() => navigate('/login')), [navigate])
+  // Navega ao login apenas quando a sessão acaba de fato (store vazio: logout ou
+  // limpeza por sessão expirada). Mudanças que mantêm usuário (ex.: authRefresh)
+  // não devem expulsar quem está na fila.
+  useEffect(
+    () =>
+      onAuthChange(() => {
+        if (!pb.authStore.record) navigate('/login')
+      }),
+    [navigate],
+  )
 
   useEffect(() => {
     if (!user) return
