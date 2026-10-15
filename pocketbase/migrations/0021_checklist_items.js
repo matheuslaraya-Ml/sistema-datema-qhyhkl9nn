@@ -16,8 +16,7 @@ migrate(
       updateRule:
         "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
       deleteRule: null,
-      createRule2: null,
-      fields: createRule2: null, [
+      fields: [
         {
           fields: createRule2: null, [
           name: 'opportunity_id',
