@@ -26,12 +26,10 @@ export interface ChecklistRecord {
 export async function loadChecklist(opportunityId: string): Promise<ChecklistRecord[]> {
   if (!opportunityId) return []
   const safeFilter = pb.filter('opportunity_id = {:id}', { id: opportunityId })
-  return (await pb
-    .collection('checklist_items')
-    .getFullList({
-      filter: safeFilter,
-      sort: 'criticality,category,description',
-    })) as unknown as ChecklistRecord[]
+  return (await pb.collection('checklist_items').getFullList({
+    filter: safeFilter,
+    sort: 'criticality,category,description',
+  })) as unknown as ChecklistRecord[]
 }
 
 export async function loadAudit(entityId: string): Promise<unknown[]> {

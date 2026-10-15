@@ -31,15 +31,24 @@ routerAdd(
       throw new BadRequestError('Rascunho desatualizado — gere novamente (RN-18).')
     }
 
+    // Normalização por round-trip JSON: campos JSON chegam como objetos do host
+    // (outro realm no goja) — Array.isArray falha neles; stringify→parse recria
+    // objetos nativos do JSVM.
     let items = draft.get('items_json')
-    if (typeof items === 'string') {
+    if (typeof items !== 'string') {
       try {
-        items = JSON.parse(items || '{}')
+        items = JSON.stringify(items)
       } catch (_) {
-        throw new BadRequestError('Rascunho ilegível.')
+        items = ''
       }
     }
-    if (!items || !Array.isArray(items.checklist_items)) {
+    try {
+      items = JSON.parse(items || '{}')
+    } catch (_) {
+      throw new BadRequestError('Rascunho ilegível.')
+    }
+    const checklistRaw = items && items.checklist_items
+    if (!checklistRaw || typeof checklistRaw.length !== 'number') {
       throw new BadRequestError('Rascunho sem checklist_items.')
     }
 
@@ -60,7 +69,8 @@ routerAdd(
 
     const collection = $app.findCollectionByNameOrId('checklist_items')
     const created = []
-    for (const raw of items.checklist_items) {
+    for (let i = 0; i < checklistRaw.length; i++) {
+      const raw = checklistRaw[i]
       if (!raw || typeof raw !== 'object') continue
       const description = String(raw.description || '').trim()
       if (!description) continue
