@@ -334,5 +334,5 @@ routerAdd(
 
     return e.json(200, { cached: false, draft_id: draft.get('id') })
   },
-  'pre_reading_drafts',
+  $apis.requireAuth(),
 )
