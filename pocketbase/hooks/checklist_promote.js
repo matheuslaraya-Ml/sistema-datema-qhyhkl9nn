@@ -31,19 +31,17 @@ routerAdd(
       throw new BadRequestError('Rascunho desatualizado — gere novamente (RN-18).')
     }
 
-    // Normalização por round-trip JSON: campos JSON chegam como objetos do host
-    // (outro realm no goja) — Array.isArray falha neles; stringify→parse recria
-    // objetos nativos do JSVM.
-    let items = draft.get('items_json')
-    if (typeof items !== 'string') {
-      try {
-        items = JSON.stringify(items)
-      } catch (_) {
-        items = ''
-      }
-    }
+    // items_json via SQL cru: o campo JSON decodificado pelo record vem de outro
+    // realm no goja (JSON.stringify falha nele) — do SQLite sai o TEXTO JSON.
+    const rows = $app
+      .db()
+      .newQuery('SELECT items_json FROM pre_reading_drafts WHERE id = {:id}')
+      .bind({ id: draftId })
+      .all()
+    const rawJson = rows && rows.length > 0 ? String(rows[0].items_json || '') : ''
+    let items = null
     try {
-      items = JSON.parse(items || '{}')
+      items = JSON.parse(rawJson || '{}')
     } catch (_) {
       throw new BadRequestError('Rascunho ilegível.')
     }

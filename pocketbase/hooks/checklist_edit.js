@@ -1,6 +1,8 @@
-// SPEC-F1-004 task 0447d729 — edição do checklist (CA-1-14/16).
-// Parte 1: validação e auditoria. Toda edição exige justificativa (>=10); auditoria
-// por campo alterado (status/owner/deadline + validação); concorrência por version.
+// SPEC-F1-004 task 0447d729 — edição do checklist (CA-1-14/16). Hook único.
+// PATCH /api/collections/checklist_items/records/{id} com
+// { status?, owner?, deadline?, justification, expected_version }.
+// Valida papel/justificativa(>=10)/catálogo/mudança real/concorrência(409),
+// grava audit_events por campo alterado e versiona (last_validated + version+1).
 onRecordUpdateRequest((e) => {
   const auth = e.auth
   if (!auth) throw new UnauthorizedError('Autenticação obrigatória.')
@@ -16,16 +18,30 @@ onRecordUpdateRequest((e) => {
     throw new BadRequestError('Justificativa obrigatória (mínimo 10 caracteres).')
   }
 
-  const CHECKLIST_STATUSES = [
-    'Conforme',
-    'Alerta de ajuste',
-    'Impeditivo potencial',
-    'Não aplicável',
-    'Aguardando evidência',
-    'Validar',
-  ]
+  // Concorrência otimista: expected_version deve bater com a versão atual (409).
+  if (
+    body.expected_version !== undefined &&
+    body.expected_version !== null &&
+    Number(body.expected_version) !== Number(item.get('version'))
+  ) {
+    throw new ApiError(
+      409,
+      'Conflito de edição: o item mudou desde que você abriu — recarregue e revise.',
+    )
+  }
+
   const newStatus = body.status === undefined ? null : String(body.status)
-  if (newStatus !== null && !CHECKLIST_STATUSES.includes(newStatus)) {
+  if (
+    newStatus !== null &&
+    ![
+      'Conforme',
+      'Alerta de ajuste',
+      'Impeditivo potencial',
+      'Não aplicável',
+      'Aguardando evidência',
+      'Validar',
+    ].includes(newStatus)
+  ) {
     throw new BadRequestError('Status fora do catálogo: ' + newStatus)
   }
 
@@ -52,15 +68,30 @@ onRecordUpdateRequest((e) => {
     throw new BadRequestError('Nenhuma mudança real para registrar.')
   }
 
-  const auditEntries = []
+  // Auditoria por campo alterado (CA-1-14: autor/data/justificativa imutáveis).
+  const actorId = auth.id
+  const actorName = String(auth.get('name') || auth.email || '')
+  const auditCollection = $app.findCollectionByNameOrId('audit_events')
   const pushAudit = (fieldName, oldValue, newValue) => {
-    auditEntries.push({ field_name: fieldName, old_value: oldValue, new_value: newValue })
+    const audit = new Record(auditCollection)
+    audit.set('entity', 'checklist_item')
+    audit.set('entity_id', item.get('id'))
+    audit.set('action', 'update')
+    audit.set('field_name', fieldName)
+    audit.set('old_value', oldValue === null || oldValue === undefined ? '' : String(oldValue))
+    audit.set('new_value', newValue === null || newValue === undefined ? '' : String(newValue))
+    audit.set('justification', justification)
+    audit.set('actor_id', actorId)
+    audit.set('actor_name', actorName)
+    $app.save(audit)
   }
   if (statusChanged) pushAudit('status', oldStatus, newStatus)
   if (ownerChanged) pushAudit('owner', oldOwner, newOwner)
   if (deadlineChanged) pushAudit('deadline', oldDeadline, newDeadline)
 
-  e.set('audit_entries', auditEntries)
-  e.set('justification_text', justification)
+  // Metadados da revisão (campos reais; body não os envia, então o bind não sobrescreve).
+  item.set('last_validated_by_name', actorName)
+  item.set('last_validated_at', new Date().toISOString())
+  item.set('version', Number(item.get('version') || 0) + 1)
   e.next()
 }, 'checklist_items')
