@@ -45,7 +45,11 @@ export async function loadDrafts(opportunityId: string): Promise<DraftRecord[]> 
 
 export function parseItems(draft: DraftRecord): DraftItems | null {
   try {
-    const parsed = JSON.parse(draft.items_json || '{}')
+    // O SDK do PocketBase pode devolver o campo JSON como string (para parsear)
+    // ou já como objeto — aceitar os dois formatos.
+    const raw = draft.items_json
+    const parsed =
+      typeof raw === 'string' ? JSON.parse(raw || '{}') : raw && typeof raw === 'object' ? raw : {}
     if (!parsed || !Array.isArray(parsed.summary_items) || !Array.isArray(parsed.checklist_items))
       return null
     return parsed as DraftItems
