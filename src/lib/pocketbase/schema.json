@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-15T16:41:21.236Z",
+  "generatedAt": "2026-10-15T17:58:23.868Z",
   "collections": [
     {
       "name": "users",
@@ -1002,6 +1002,96 @@
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_inventory_unique ON document_inventory (opportunity_id, document_type)"
+      ]
+    },
+    {
+      "name": "pre_reading_drafts",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "update": "@request.auth.id != '' && (@request.auth.role = 'comercial_licitacoes' || @request.auth.role = 'engenharia')",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "document_checksum",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "prompt_version",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "state",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "rascunho",
+            "revisado",
+            "desatualizado"
+          ]
+        },
+        {
+          "name": "items_json",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "generation_error",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_drafts_opportunity ON pre_reading_drafts (opportunity_id)"
       ]
     }
   ]

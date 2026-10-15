@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import pb from '@/lib/pocketbase/client'
 import { DocumentsSection } from '@/components/DocumentsSection'
+import { PreReadingSection } from '@/components/PreReadingSection'
 import { currentUser, type AuthUser } from '@/lib/auth'
 import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
 import { loadPriorityForOpportunities, type PrioritizedOpportunity } from '@/services/priority'
@@ -551,6 +552,13 @@ export default function OpportunityPage() {
           </section>
 
           <DocumentsSection
+            opportunityId={op.id}
+            userRole={user.role}
+            reloadKey={reloadKey}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
+
+          <PreReadingSection
             opportunityId={op.id}
             userRole={user.role}
             reloadKey={reloadKey}
