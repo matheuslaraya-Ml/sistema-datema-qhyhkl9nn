@@ -65,12 +65,8 @@ routerAdd(
         try {
           return JSON.parse(candidate)
         } catch (err) {
-          console.log(
-            'PRE-READING parse err: ' +
-              ((err && err.message) || '?') +
-              ' | tail=' +
-              candidate.slice(-200),
-          )
+          // Log contém SOMENTE a mensagem do parser (nunca texto do documento — SPEC).
+          console.log('PRE-READING parse err: ' + ((err && err.message) || '?'))
         }
       }
       return null
@@ -320,14 +316,6 @@ routerAdd(
       reply && reply.choices && reply.choices[0] && reply.choices[0].message
         ? String(reply.choices[0].message.content || '')
         : ''
-    console.log(
-      'PRE-READING diag: reply=' +
-        (reply ? 'objeto' : 'null') +
-        ' rawLen=' +
-        rawText.length +
-        ' raw=' +
-        rawText.slice(0, 400),
-    )
     const parsed = parseJsonBlock(rawText)
     if (!parsed) {
       throw new ApiError(502, 'Saída da IA não é JSON válido (RN-16): rejeitada.')
