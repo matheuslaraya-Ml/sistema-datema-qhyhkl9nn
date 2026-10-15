@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-15T20:25:41.287Z",
+  "generatedAt": "2026-10-15T20:26:05.162Z",
   "collections": [
     {
       "name": "users",
@@ -337,7 +337,8 @@
           "system": false,
           "selectValues": [
             "opportunity",
-            "priority_evaluation"
+            "priority_evaluation",
+            "checklist_item"
           ]
         },
         {
