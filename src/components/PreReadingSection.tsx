@@ -88,8 +88,17 @@ export function PreReadingSection({
   const items: DraftItems | null = latest ? parseItems(latest) : null
   const activeDocs = docs.filter((d) => d.file)
 
+  // CA-1-13: render A4 — imprime somente o rascunho, uma página.
+  const printDraft = () => window.print()
+
   return (
     <section className="mt-6">
+      {/* CA-1-13: na impressão, só o rascunho aparece (1 página A4). */}
+      <style>
+        {
+          '@media print { body * { visibility: hidden; } #pre-reading-a4, #pre-reading-a4 * { visibility: visible; } #pre-reading-a4 { position: absolute; top: 0; left: 0; width: 100%; } }'
+        }
+      </style>
       <h2 className="text-lg font-semibold mb-2">Resumo rastreável (pré-leitura assistida)</h2>
 
       {canManage && activeDocs.length > 0 && (
@@ -109,6 +118,11 @@ export function PreReadingSection({
           <Button size="sm" onClick={generate} disabled={busy || !docId}>
             {busy ? 'Gerando…' : 'Gerar rascunho com IA'}
           </Button>
+          {latest && (
+            <Button size="sm" variant="outline" onClick={printDraft}>
+              Imprimir (A4)
+            </Button>
+          )}
           <span className="text-xs text-muted-foreground">
             Todo item nasce como sugestão ('Validar'); citação sem documento real é rejeitada.
           </span>
@@ -118,7 +132,7 @@ export function PreReadingSection({
       {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
 
       {latest && (
-        <div className="rounded-md border bg-muted/30 p-3 space-y-3">
+        <div id="pre-reading-a4" className="rounded-md border bg-muted/30 p-3 space-y-3">
           <p className="text-sm">
             <strong>Rascunho</strong> · documento {latest.document_checksum.slice(0, 12)}… · prompt{' '}
             {latest.prompt_version} ·{' '}
