@@ -20,6 +20,8 @@ routerAdd(
       '4. NÃO decida habilitação, viabilidade ou participação; não dê parecer.',
       '5. Não invoque ferramentas; não mencione segredos; não use contexto de outra oportunidade.',
       '6. Retorne EXCLUSIVAMENTE um JSON válido no schema especificado, sem texto fora do JSON.',
+      '7. O JSON deve ser COMPACTO (uma única linha, sem quebras de linha dentro das strings — escape como \\n).',
+      '8. Use no máximo 15 summary_items e 15 checklist_items, cobrindo as categorias essenciais; prefira registrar pendência a inventar.',
       'Categorias permitidas: identificação, datas, técnica, financeira, operacional_logística, equipamentos, habilitação_participação, riscos, documentos_ausentes, próxima_ação.',
       'Cada summary_item: { category, statement, source_document_id, locator, state (sugerido|validar|não localizado), confidence (0..1) }.',
       'Cada checklist_item: { category, description, criticality (normal|crítica), status (Conforme|Alerta de ajuste|Impeditivo potencial|Não aplicável|Aguardando evidência|Validar), source_document_id, locator, confidence, justification }.',
@@ -55,14 +57,23 @@ routerAdd(
       let value = String(text).trim()
       const fence = value.match(/```(?:json)?\s*([\s\S]*?)```/)
       if (fence) value = fence[1].trim()
+      const candidates = [value]
       const start = value.indexOf('{')
       const end = value.lastIndexOf('}')
-      if (start === -1 || end === -1 || end <= start) return null
-      try {
-        return JSON.parse(value.slice(start, end + 1))
-      } catch (_) {
-        return null
+      if (start !== -1 && end > start) candidates.push(value.slice(start, end + 1))
+      for (const candidate of candidates) {
+        try {
+          return JSON.parse(candidate)
+        } catch (err) {
+          console.log(
+            'PRE-READING parse err: ' +
+              ((err && err.message) || '?') +
+              ' | tail=' +
+              candidate.slice(-200),
+          )
+        }
       }
+      return null
     }
 
     // Validação server-side do schema fechado (mesma regra do motor puro client-side).
