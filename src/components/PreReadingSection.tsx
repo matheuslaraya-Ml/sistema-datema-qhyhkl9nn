@@ -93,10 +93,10 @@ export function PreReadingSection({
 
   return (
     <section className="mt-6">
-      {/* CA-1-13: na impressão, só o rascunho aparece (1 página A4). */}
+      {/* CA-1-13: na impressão, só o rascunho aparece (1 página A4, sem páginas em branco). */}
       <style>
         {
-          '@media print { body * { visibility: hidden; } #pre-reading-a4, #pre-reading-a4 * { visibility: visible; } #pre-reading-a4 { position: absolute; top: 0; left: 0; width: 100%; } }'
+          '@media print { html, body { height: 0 !important; overflow: hidden !important; } body * { visibility: hidden; } #pre-reading-a4, #pre-reading-a4 * { visibility: visible; } #pre-reading-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
         }
       </style>
       <h2 className="text-lg font-semibold mb-2">Resumo rastreável (pré-leitura assistida)</h2>
