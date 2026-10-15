@@ -311,6 +311,11 @@ routerAdd(
       throw new ApiError(502, 'Saída da IA não é JSON válido (RN-16): rejeitada.')
     }
 
+    // document_checksum e prompt_version são fatos do SERVIDOR — o modelo não é
+    // fonte de fato (RN-16/19B): o hook sobrescreve o que quer que ele tenha dito.
+    parsed.document_checksum = checksum
+    parsed.prompt_version = PROMPT_VERSION
+
     const validationError = validateOutput(parsed, documentId)
     if (validationError) {
       throw new ApiError(502, 'Saída da IA rejeitada pelo schema (RN-16): ' + validationError)
