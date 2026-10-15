@@ -6,10 +6,11 @@ import {
   loadChecklist,
   loadAudit,
   editChecklistItem,
-  promoteDraft,
+  createChecklistItem,
   type ChecklistRecord,
 } from '@/services/checklist'
-import { loadDrafts } from '@/services/preReading'
+import { loadDrafts, type DraftRecord } from '@/services/preReading'
+import { promoteDraftItems } from '@/lib/checklist'
 import { canManageDocuments } from '@/lib/documents'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -61,7 +62,7 @@ export function ChecklistSection({
   onReload: () => void
 }) {
   const [items, setItems] = useState<ChecklistRecord[]>([])
-  const [drafts, setDrafts] = useState<Array<{ id: string; state: string }>>([])
+  const [drafts, setDrafts] = useState<DraftRecord[]>([])
   const [loaded, setLoaded] = useState(-1)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -142,15 +143,40 @@ export function ChecklistSection({
     }
   }
 
+  // Promoção CLIENT-side: motor puro deduplica e normaliza (RN-18/19); criação via
+  // API REST (createRule por papel). O servidor revalida papel e dedupe (índice unique).
   const promote = async () => {
-    if (drafts.length === 0) return
+    const draft = drafts[0]
+    if (!draft) return
     setBusy(true)
     setError(null)
     try {
-      const result = await promoteDraft(opportunityId, drafts[0].id)
-      onReload()
-      if (result.created === 0)
+      const result = promoteDraftItems(
+        draft,
+        items.map((i) => i.description),
+      )
+      if (!result.ok || !result.items) throw new Error(result.error || 'Falha na promoção.')
+      if (result.items.length === 0) {
         setError('Nenhum item novo — todos já existem no checklist (deduplicação).')
+      } else {
+        for (const item of result.items) {
+          await createChecklistItem({
+            opportunity_id: opportunityId,
+            category: item.category,
+            description: item.description,
+            criticality: item.criticality,
+            status: item.status,
+            source_document_id: item.source_document_id,
+            locator: item.locator,
+            document_checksum: draft.document_checksum,
+            confidence_json: item.confidence,
+            owner: '',
+            justification: item.justification,
+            version: 1,
+          })
+        }
+      }
+      onReload()
     } catch (err) {
       const message =
         (err as { response?: { message?: string } })?.response?.message ||

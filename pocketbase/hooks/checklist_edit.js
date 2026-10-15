@@ -3,6 +3,7 @@
 // { status?, owner?, deadline?, justification, expected_version }.
 // Valida papel/justificativa(>=10)/catálogo/mudança real/concorrência(409),
 // grava audit_events por campo alterado e versiona (last_validated + version+1).
+// Old values lidos de uma cópia fresca do banco (o form pode já ter aplicado o body).
 onRecordUpdateRequest((e) => {
   const auth = e.auth
   if (!auth) throw new UnauthorizedError('Autenticação obrigatória.')
@@ -12,17 +13,24 @@ onRecordUpdateRequest((e) => {
   }
 
   const item = e.record
+  let original = null
+  try {
+    original = $app.findRecordById('checklist_items', item.get('id'))
+  } catch (_) {
+    original = item
+  }
+
   const body = e.requestInfo().body || {}
   const justification = String(body.justification || '').trim()
   if (justification.length < 10) {
     throw new BadRequestError('Justificativa obrigatória (mínimo 10 caracteres).')
   }
 
-  // Concorrência otimista: expected_version deve bater com a versão atual (409).
+  // Concorrência otimista: expected_version deve bater com a versão no banco (409).
   if (
     body.expected_version !== undefined &&
     body.expected_version !== null &&
-    Number(body.expected_version) !== Number(item.get('version'))
+    Number(body.expected_version) !== Number(original.get('version'))
   ) {
     throw new ApiError(
       409,
@@ -45,9 +53,9 @@ onRecordUpdateRequest((e) => {
     throw new BadRequestError('Status fora do catálogo: ' + newStatus)
   }
 
-  const oldStatus = String(item.get('status') || '')
-  const oldOwner = item.get('owner') ? String(item.get('owner')) : null
-  const oldDeadline = item.get('deadline') ? String(item.get('deadline')) : null
+  const oldStatus = String(original.get('status') || '')
+  const oldOwner = original.get('owner') ? String(original.get('owner')) : null
+  const oldDeadline = original.get('deadline') ? String(original.get('deadline')) : null
   const newOwner =
     body.owner === undefined
       ? oldOwner
@@ -67,6 +75,11 @@ onRecordUpdateRequest((e) => {
   if (!statusChanged && !ownerChanged && !deadlineChanged) {
     throw new BadRequestError('Nenhuma mudança real para registrar.')
   }
+
+  // Aplica os campos alterados explicitamente (independe de onde o form aplicou o body).
+  if (statusChanged) item.set('status', newStatus)
+  if (ownerChanged) item.set('owner', newOwner)
+  if (deadlineChanged) item.set('deadline', newDeadline)
 
   // Auditoria por campo alterado (CA-1-14: autor/data/justificativa imutáveis).
   const actorId = auth.id
@@ -89,9 +102,8 @@ onRecordUpdateRequest((e) => {
   if (ownerChanged) pushAudit('owner', oldOwner, newOwner)
   if (deadlineChanged) pushAudit('deadline', oldDeadline, newDeadline)
 
-  // Metadados da revisão (campos reais; body não os envia, então o bind não sobrescreve).
   item.set('last_validated_by_name', actorName)
   item.set('last_validated_at', new Date().toISOString())
-  item.set('version', Number(item.get('version') || 0) + 1)
+  item.set('version', Number(original.get('version') || 0) + 1)
   e.next()
 }, 'checklist_items')

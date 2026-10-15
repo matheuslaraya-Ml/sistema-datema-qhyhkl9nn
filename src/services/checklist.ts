@@ -55,12 +55,12 @@ export async function editChecklistItem(
     .update(itemId, payload)) as unknown as ChecklistRecord
 }
 
-export async function promoteDraft(
-  opportunityId: string,
-  draftId: string,
-): Promise<{ created: number; ids: string[] }> {
-  return (await pb.send('/backend/v1/checklist/promote', {
-    method: 'POST',
-    body: { opportunity_id: opportunityId, draft_id: draftId },
-  })) as unknown as { created: number; ids: string[] }
+export async function createChecklistItem(data: Record<string, unknown>): Promise<ChecklistRecord> {
+  const record = pb.authStore.record as { name?: string; email?: string } | undefined
+  const name = record?.name || record?.email || ''
+  return (await pb.collection('checklist_items').create({
+    ...data,
+    created_name: name,
+    last_validated_by_name: name,
+  })) as unknown as ChecklistRecord
 }
