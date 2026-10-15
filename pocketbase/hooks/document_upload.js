@@ -152,6 +152,27 @@ onRecordCreateRequest((e) => {
         $app.save(item)
       }
     }
+    // RN-18 no checklist: itens baseados no documento anterior ficam desatualizados
+    // (aviso visível na ficha; decisão humana preservada — nada é rebaixado ou apagado).
+    const previousChecksum = String(previous.get('checksum') || '')
+    if (previousChecksum) {
+      const staleItems = $app.findRecordsByFilter(
+        'checklist_items',
+        'opportunity_id = "' +
+          opportunityId +
+          '" && document_checksum = "' +
+          previousChecksum +
+          '"',
+        '',
+        250,
+        0,
+      )
+      const staleAt = new Date().toISOString()
+      for (const staleItem of staleItems) {
+        staleItem.set('stale_at', staleAt)
+        $app.save(staleItem)
+      }
+    }
     record.set('supersedes', supersedesId)
   }
 
