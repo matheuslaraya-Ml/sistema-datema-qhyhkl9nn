@@ -18,7 +18,6 @@ migrate(
       deleteRule: null,
       fields: [
         {
-          fields: createRule2: null, [
           name: 'opportunity_id',
           type: 'relation',
           required: true,
