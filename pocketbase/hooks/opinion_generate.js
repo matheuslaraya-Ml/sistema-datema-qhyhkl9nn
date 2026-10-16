@@ -195,29 +195,44 @@ routerAdd(
         const dr = drs[0]
         let counts = { summary: 0, checklist: 0 }
         try {
-          // items_json vem do realm goja: round-trip stringify→parse (lição da Task 8).
-          let ij = dr.get('items_json')
-          console.log('[opinion-debug] raw type=' + typeof ij + ' isNull=' + (ij === null))
-          ij = JSON.parse(JSON.stringify(ij || {}))
-          console.log(
-            '[opinion-debug] after stringify-parse type=' +
-              typeof ij +
-              ' keys=' +
-              (ij ? Object.keys(ij).join(',') : 'null'),
-          )
-          if (typeof ij === 'string') ij = JSON.parse(ij || '{}')
-          console.log(
-            '[opinion-debug] final keys=' +
-              Object.keys(ij).join(',') +
-              ' s=' +
-              (ij.summary_items || []).length +
-              ' c=' +
-              (ij.checklist_items || []).length,
-          )
-          counts = {
-            summary: (ij.summary_items || []).length,
-            checklist: (ij.checklist_items || []).length,
+          // items_json chega como texto/valor do realm goja: normalizar SEM stringify
+          // cego (string vira array de caracteres). Estratégia em cascata.
+          const tryCounts = function (v) {
+            if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+            const s = v.summary_items
+            const c = v.checklist_items
+            if (Array.isArray(s) || Array.isArray(c)) {
+              return { summary: (s || []).length, checklist: (c || []).length }
+            }
+            return null
           }
+          const raw = dr.get('items_json')
+          let parsed = tryCounts(raw)
+          if (!parsed) {
+            let text = null
+            try {
+              text = String(raw)
+            } catch (_) {
+              text = null
+            }
+            if (text && text.indexOf('{') >= 0) {
+              try {
+                parsed = tryCounts(JSON.parse(text))
+              } catch (_) {
+                parsed = null
+              }
+              if (!parsed) {
+                try {
+                  const once = JSON.parse(text)
+                  if (typeof once === 'string') parsed = tryCounts(JSON.parse(once))
+                } catch (_) {
+                  parsed = null
+                }
+              }
+            }
+          }
+          if (parsed) counts = parsed
+          console.log('[opinion-debug] counts s=' + counts.summary + ' c=' + counts.checklist)
         } catch (err) {
           console.log('[opinion-debug] ERRO: ' + (err && err.message ? err.message : String(err)))
         }
