@@ -72,7 +72,10 @@ onRecordUpdateRequest((e) => {
   const statusChanged = newStatus !== null && newStatus !== oldStatus
   const ownerChanged = (newOwner ?? null) !== (oldOwner ?? null)
   const deadlineChanged = (newDeadline ?? null) !== (oldDeadline ?? null)
-  if (!statusChanged && !ownerChanged && !deadlineChanged) {
+  // CA-1-14: anotar um item (justificativa sem mudança de campo) é uma revisão
+  // legítima — registra observação no histórico sem alterar status/responsável/prazo.
+  const annotationOnly = !statusChanged && !ownerChanged && !deadlineChanged
+  if (!statusChanged && !ownerChanged && !deadlineChanged && !annotationOnly) {
     throw new BadRequestError('Nenhuma mudança real para registrar.')
   }
 
@@ -101,7 +104,10 @@ onRecordUpdateRequest((e) => {
   if (statusChanged) pushAudit('status', oldStatus, newStatus)
   if (ownerChanged) pushAudit('owner', oldOwner, newOwner)
   if (deadlineChanged) pushAudit('deadline', oldDeadline, newDeadline)
+  if (annotationOnly) pushAudit('observacao', '', justification)
 
+  // A anotação fica no item também (última observação visível na ficha).
+  item.set('justification', justification)
   item.set('last_validated_by_name', actorName)
   item.set('last_validated_at', new Date().toISOString())
   item.set('version', Number(original.get('version') || 0) + 1)
