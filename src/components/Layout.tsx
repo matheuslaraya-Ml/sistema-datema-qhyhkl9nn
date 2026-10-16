@@ -6,7 +6,7 @@
 import { Outlet } from 'react-router-dom'
 
 // Marcador visível do build. Atualizado a cada deploy relevante.
-const BUILD_TAG = 'build 2026-10-16 18:30 · v0.0.79'
+const BUILD_TAG = 'build 2026-10-16 18:35 · v0.0.81'
 
 export default function Layout() {
   return (
