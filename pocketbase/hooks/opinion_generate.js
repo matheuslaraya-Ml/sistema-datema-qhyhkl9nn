@@ -162,7 +162,7 @@ routerAdd(
       checklist = []
     }
 
-    e.set('opinion_inputs', {
+    const inputs = {
       opportunity: {
         id: opportunityId,
         object: String(opp.get('object') || ''),
@@ -176,8 +176,193 @@ routerAdd(
       documents: documents,
       draft: draft,
       checklist: checklist,
+    }
+
+    // --- Hash canônico das entradas (idempotência; versão imutável) ---
+    const canonical = [
+      'opp:' +
+        [
+          inputs.opportunity.id,
+          inputs.opportunity.object,
+          inputs.opportunity.agency_name,
+          inputs.opportunity.source_url,
+          inputs.opportunity.modality,
+        ].join('|'),
+      'prio:' +
+        (inputs.priority
+          ? [
+              inputs.priority.evaluation_id,
+              inputs.priority.suggestion,
+              inputs.priority.confidence === null ? '' : String(inputs.priority.confidence),
+            ].join('|')
+          : 'null'),
+      'conf:' +
+        inputs.confirmations
+          .map(function (c) {
+            return c.id + ':' + c.state
+          })
+          .sort()
+          .join(','),
+      'docs:' +
+        inputs.documents
+          .map(function (d) {
+            return d.id + ':' + d.state + ':' + d.checksum
+          })
+          .sort()
+          .join(','),
+      'draft:' +
+        (inputs.draft
+          ? [
+              inputs.draft.id,
+              inputs.draft.state,
+              inputs.draft.checksum,
+              inputs.draft.prompt_version,
+              String(inputs.draft.summary_count),
+              String(inputs.draft.checklist_count),
+            ].join('|')
+          : 'null'),
+      'chk:' +
+        inputs.checklist
+          .map(function (c) {
+            return c.id + ':' + c.status + ':' + (c.stale_at || '')
+          })
+          .sort()
+          .join(','),
+    ].join('\n')
+    const inputHash = $security.sha256(canonical)
+
+    // Idempotência: mesmas entradas → mesmo parecer (sem duplicado).
+    const existing = $app.findRecordsByFilter(
+      'opinions',
+      'opportunity_id = "' + opportunityId + '" && input_hash = "' + inputHash + '"',
+      '-created',
+      1,
+      0,
+    )
+    if (existing.length > 0) {
+      return e.json(200, {
+        cached: true,
+        opinion_id: existing[0].get('id'),
+        version: existing[0].get('version'),
+      })
+    }
+
+    // --- Recomendação (regra Aguardar; não vinculante) ---
+    const pendencias = []
+    if (!inputs.draft) pendencias.push('Resumo do edital ainda não gerado (pré-leitura ausente).')
+    else if (inputs.draft.state === 'rascunho')
+      pendencias.push('Resumo em rascunho de IA não revisado por humano.')
+    if (inputs.checklist.length === 0)
+      pendencias.push('Checklist vazio — análise documental não iniciada.')
+    else {
+      for (let i = 0; i < inputs.checklist.length; i++) {
+        const item = inputs.checklist[i]
+        if (item.stale_at)
+          pendencias.push('Item desatualizado por retificação: ' + item.description + ' (revisar).')
+        if (item.criticality === 'crítica' && item.status === 'Aguardando evidência')
+          pendencias.push('Exigência crítica aguardando evidência: ' + item.description + '.')
+        if (item.criticality === 'crítica' && item.status === 'Validar')
+          pendencias.push('Exigência crítica a validar: ' + item.description + '.')
+      }
+    }
+    const recommendation = pendencias.length > 0 ? 'Aguardar' : 'Prosseguir'
+    const justificativa =
+      pendencias.length > 0
+        ? 'Pendências críticas em aberto: ' +
+          pendencias.join(' ') +
+          ' A recomendação é não vinculante; a decisão é da Diretoria.'
+        : 'Entradas críticas revisadas (resumo revisado, checklist sem pendência crítica ou desatualização). Recomendação não vinculante; a decisão é da Diretoria.'
+
+    // --- Versão seguinte (imutável: nunca atualiza/apaga a anterior) ---
+    const all = $app.findRecordsByFilter(
+      'opinions',
+      'opportunity_id = "' + opportunityId + '"',
+      '-version',
+      1,
+      0,
+    )
+    const nextVersion = all.length > 0 ? Number(all[0].get('version') || 0) + 1 : 1
+
+    const content = {
+      oportunidade: inputs.opportunity,
+      prioridade: inputs.priority
+        ? {
+            referencia: inputs.priority.evaluation_id,
+            sugestao: inputs.priority.suggestion,
+            confianca: inputs.priority.confidence,
+            eixos: inputs.priority.axes,
+            data: inputs.priority.created,
+          }
+        : null,
+      confirmacoes: inputs.confirmations.map(function (c) {
+        return { referencia: c.id, estado: c.state, data: c.checked_at, conferente: c.conferente }
+      }),
+      documentos: inputs.documents.map(function (d) {
+        return {
+          referencia: d.id,
+          tipo: d.document_type,
+          estado: d.state,
+          checksum: d.checksum,
+          versao: d.version_label,
+        }
+      }),
+      resumo: inputs.draft
+        ? {
+            referencia: inputs.draft.id,
+            estado: inputs.draft.state,
+            checksum: inputs.draft.checksum,
+            prompt_version: inputs.draft.prompt_version,
+            itens_resumo: inputs.draft.summary_count,
+            itens_checklist: inputs.draft.checklist_count,
+          }
+        : null,
+      checklist: {
+        total: inputs.checklist.length,
+        criticos: inputs.checklist.filter(function (c) {
+          return c.criticality === 'crítica'
+        }).length,
+        pendentes: inputs.checklist.filter(function (c) {
+          return c.status === 'Aguardando evidência' || c.status === 'Validar'
+        }).length,
+        desatualizados: inputs.checklist.filter(function (c) {
+          return c.stale_at
+        }).length,
+        itens: inputs.checklist.map(function (c) {
+          return {
+            referencia: c.id,
+            descricao: c.description,
+            criticidade: c.criticality,
+            status: c.status,
+            desatualizado: Boolean(c.stale_at),
+          }
+        }),
+      },
+      pendencias: pendencias,
+      recomendacao: {
+        valor: recommendation,
+        justificativa: justificativa,
+        aviso: 'Recomendação não vinculante — a decisão é da Diretoria.',
+      },
+    }
+
+    const collection = $app.findCollectionByNameOrId('opinions')
+    const record = new Record(collection)
+    record.set('opportunity_id', opportunityId)
+    record.set('input_hash', inputHash)
+    record.set('version', nextVersion)
+    record.set('content_json', JSON.stringify(content))
+    record.set('recommendation', recommendation)
+    record.set('pendencies_json', JSON.stringify(pendencias))
+    record.set('generated_by', auth.id)
+    record.set('generated_name', String(auth.get('name') || auth.email || ''))
+    $app.save(record)
+
+    return e.json(200, {
+      cached: false,
+      opinion_id: record.get('id'),
+      version: nextVersion,
+      recommendation: recommendation,
     })
-    e.next()
   },
   $apis.requireAuth(),
 )
