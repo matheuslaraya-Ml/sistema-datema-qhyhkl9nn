@@ -90,9 +90,9 @@ export function PreReadingSection({
 
   // CA-1-13: render A4 — imprime somente o rascunho, uma página.
   const printDraft = () => {
-    document.body.classList.add('print-pre-reading')
+    document.documentElement.classList.add('print-pre-reading')
     window.print()
-    document.body.classList.remove('print-pre-reading')
+    document.documentElement.classList.remove('print-pre-reading')
   }
 
   return (
@@ -102,7 +102,7 @@ export function PreReadingSection({
           @media print da ficha (Resumo + Parecer) não podem mais brigam entre si. */}
       <style>
         {
-          '@media print { html:has(body.print-pre-reading), body.print-pre-reading { height: 0 !important; overflow: hidden !important; } body.print-pre-reading { visibility: hidden; } body.print-pre-reading #pre-reading-a4, body.print-pre-reading #pre-reading-a4 * { visibility: visible; } body.print-pre-reading #pre-reading-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
+          '@media print { html.print-pre-reading, html.print-pre-reading body { height: 0 !important; overflow: hidden !important; } html.print-pre-reading body { visibility: hidden; } html.print-pre-reading #pre-reading-a4, html.print-pre-reading #pre-reading-a4 * { visibility: visible; } html.print-pre-reading #pre-reading-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
         }
       </style>
       <h2 className="text-lg font-semibold mb-2">Resumo rastreável (pré-leitura assistida)</h2>

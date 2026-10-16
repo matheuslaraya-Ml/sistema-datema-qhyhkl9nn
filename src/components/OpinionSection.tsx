@@ -59,20 +59,19 @@ export function OpinionSection({
   const content: OpinionContent | null = latest ? parseContent(latest) : null
 
   const printOpinion = () => {
-    document.body.classList.add('print-opinion')
+    document.documentElement.classList.add('print-opinion')
     window.print()
-    document.body.classList.remove('print-opinion')
+    document.documentElement.classList.remove('print-opinion')
   }
 
   return (
     <section className="mt-6">
       <style>
         {
-          // Impressão: só o parecer sai. O body recebe a classe print-opinion e o CSS
-          // só se aplica quando ELA está presente (o botão de imprimir da seção seta).
-          // Sem isso, os dois blocos @media print da página (Resumo + Parecer) brigam
-          // e o Chrome imprime tudo junto (defeito do print do owner: 6 folhas).
-          '@media print { html:has(body.print-opinion), body.print-opinion { height: 0 !important; overflow: hidden !important; } body.print-opinion { visibility: hidden; } body.print-opinion #opinion-a4, body.print-opinion #opinion-a4 * { visibility: visible; } body.print-opinion #opinion-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
+          // Impressão: só o parecer sai. A classe print-opinion vai na tag <html>
+          // (documentElement) — SEM :has(), que exige Chrome 105+; assim funciona em
+          // qualquer navegador. Sem a classe, o Ctrl+P normal imprime a ficha inteira.
+          '@media print { html.print-opinion, html.print-opinion body { height: 0 !important; overflow: hidden !important; } html.print-opinion body { visibility: hidden; } html.print-opinion #opinion-a4, html.print-opinion #opinion-a4 * { visibility: visible; } html.print-opinion #opinion-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
         }
       </style>
       <h2 className="text-lg font-semibold mb-2">Parecer inicial (rastreável)</h2>
