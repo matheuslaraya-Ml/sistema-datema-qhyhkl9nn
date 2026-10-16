@@ -197,13 +197,30 @@ routerAdd(
         try {
           // items_json vem do realm goja: round-trip stringify→parse (lição da Task 8).
           let ij = dr.get('items_json')
+          console.log('[opinion-debug] raw type=' + typeof ij + ' isNull=' + (ij === null))
           ij = JSON.parse(JSON.stringify(ij || {}))
+          console.log(
+            '[opinion-debug] after stringify-parse type=' +
+              typeof ij +
+              ' keys=' +
+              (ij ? Object.keys(ij).join(',') : 'null'),
+          )
           if (typeof ij === 'string') ij = JSON.parse(ij || '{}')
+          console.log(
+            '[opinion-debug] final keys=' +
+              Object.keys(ij).join(',') +
+              ' s=' +
+              (ij.summary_items || []).length +
+              ' c=' +
+              (ij.checklist_items || []).length,
+          )
           counts = {
             summary: (ij.summary_items || []).length,
             checklist: (ij.checklist_items || []).length,
           }
-        } catch (_) {}
+        } catch (err) {
+          console.log('[opinion-debug] ERRO: ' + (err && err.message ? err.message : String(err)))
+        }
         draft = {
           id: dr.get('id'),
           state: String(dr.get('state') || ''),
