@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-16T20:29:18.605Z",
+  "generatedAt": "2026-10-16T20:34:30.712Z",
   "collections": [
     {
       "name": "users",
@@ -1251,6 +1251,86 @@
       "indexes": [
         "CREATE INDEX idx_checklist_opportunity ON checklist_items (opportunity_id)",
         "CREATE UNIQUE INDEX idx_checklist_dedupe ON checklist_items (opportunity_id, description)"
+      ]
+    },
+    {
+      "name": "opinions",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "input_hash",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "content_json",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recommendation",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Prosseguir",
+            "Aguardar"
+          ]
+        },
+        {
+          "name": "pendencies_json",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "generated_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "generated_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_opinions_opportunity ON opinions (opportunity_id)",
+        "CREATE UNIQUE INDEX idx_opinions_hash ON opinions (opportunity_id, input_hash)"
       ]
     }
   ]
