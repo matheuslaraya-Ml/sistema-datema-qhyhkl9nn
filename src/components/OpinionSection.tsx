@@ -72,7 +72,7 @@ export function OpinionSection({
           // só se aplica quando ELA está presente (o botão de imprimir da seção seta).
           // Sem isso, os dois blocos @media print da página (Resumo + Parecer) brigam
           // e o Chrome imprime tudo junto (defeito do print do owner: 6 folhas).
-          '@media print { body.print-opinion { visibility: hidden; height: 0 !important; overflow: hidden !important; } body.print-opinion #opinion-a4, body.print-opinion #opinion-a4 * { visibility: visible; } body.print-opinion #opinion-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
+          '@media print { html:has(body.print-opinion), body.print-opinion { height: 0 !important; overflow: hidden !important; } body.print-opinion { visibility: hidden; } body.print-opinion #opinion-a4, body.print-opinion #opinion-a4 * { visibility: visible; } body.print-opinion #opinion-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
         }
       </style>
       <h2 className="text-lg font-semibold mb-2">Parecer inicial (rastreável)</h2>
