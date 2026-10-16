@@ -89,14 +89,20 @@ export function PreReadingSection({
   const activeDocs = docs.filter((d) => d.file)
 
   // CA-1-13: render A4 — imprime somente o rascunho, uma página.
-  const printDraft = () => window.print()
+  const printDraft = () => {
+    document.body.classList.add('print-pre-reading')
+    window.print()
+    document.body.classList.remove('print-pre-reading')
+  }
 
   return (
     <section className="mt-6">
-      {/* CA-1-13: na impressão, só o rascunho aparece (1 página A4, sem páginas em branco). */}
+      {/* CA-1-13: na impressão, só o rascunho aparece (1 página A4, sem páginas em branco).
+          Escopo por classe print-pre-reading setada no body pelo botão — os dois blocos
+          @media print da ficha (Resumo + Parecer) não podem mais brigam entre si. */}
       <style>
         {
-          '@media print { html, body { height: 0 !important; overflow: hidden !important; } body * { visibility: hidden; } #pre-reading-a4, #pre-reading-a4 * { visibility: visible; } #pre-reading-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
+          '@media print { body.print-pre-reading { visibility: hidden; } body.print-pre-reading #pre-reading-a4, body.print-pre-reading #pre-reading-a4 * { visibility: visible; } body.print-pre-reading #pre-reading-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
         }
       </style>
       <h2 className="text-lg font-semibold mb-2">Resumo rastreável (pré-leitura assistida)</h2>

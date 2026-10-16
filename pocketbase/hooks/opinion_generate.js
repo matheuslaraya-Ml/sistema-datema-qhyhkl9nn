@@ -25,35 +25,114 @@ routerAdd(
     }
 
     // --- Entradas por referência (F1-001..F1-004) ---
+    // Prioridade: 5 registros por eixo (priority_evaluations) + regra CL-004.
+    // Sugestão derivada como em src/lib/priority.ts (calculateSuggestion):
+    // regra ausente/inativa/rascunho/config inválida → "Aguardar validação humana";
+    // pronta = todos os eixos atende+fonte+confiança válida (essenciais ≥ mínimo).
     let priority = null
     try {
       const evals = $app.findRecordsByFilter(
         'priority_evaluations',
         'opportunity_id = "' + opportunityId + '"',
         '-created',
-        1,
+        250,
         0,
       )
       if (evals.length > 0) {
-        const ev = evals[0]
-        let axes = []
-        try {
-          axes = ev.get('axes_json') || []
-          if (typeof axes === 'string') axes = JSON.parse(axes || '[]')
-        } catch (_) {
-          axes = []
+        const AXES = [
+          'technical',
+          'financial',
+          'operational_logistics',
+          'equipment',
+          'expected_return',
+        ]
+        const byAxis = {}
+        for (const ev of evals) {
+          const ax = String(ev.get('axis') || '')
+          if (byAxis[ax]) continue
+          let confidence = null
+          const cj = ev.get('confidence_json')
+          if (cj !== null && cj !== undefined && cj !== '') {
+            const n = Number(cj)
+            confidence = Number.isFinite(n) && n >= 0 && n <= 1 ? n : NaN
+          } else {
+            const legacy = Number(ev.get('confidence'))
+            confidence = Number.isFinite(legacy) && legacy > 0 && legacy <= 1 ? legacy : null
+          }
+          byAxis[ax] = {
+            axis: ax,
+            state: String(ev.get('state') || 'desconhecido'),
+            confidence: confidence,
+            source: String(ev.get('source') || ''),
+            evaluation_id: ev.get('id'),
+          }
         }
+        let rule = null
+        try {
+          const rules = $app.findRecordsByFilter(
+            'priority_rules',
+            'state = "aprovada"',
+            '-version',
+            1,
+            0,
+          )
+          if (rules.length > 0) {
+            let essential = rules[0].get('essential_axes') || []
+            if (typeof essential === 'string') essential = JSON.parse(essential || '[]')
+            const minConf = Number(rules[0].get('min_confidence'))
+            const essentialOk = Array.isArray(essential) && essential.length > 0
+            const minConfOk = Number.isFinite(minConf) && minConf >= 0 && minConf <= 1
+            rule =
+              essentialOk && minConfOk
+                ? {
+                    version: Number(rules[0].get('version')),
+                    state: String(rules[0].get('state') || ''),
+                    min_confidence: minConf,
+                    essential: essential,
+                  }
+                : null
+          }
+        } catch (_) {
+          rule = null
+        }
+        const axes = AXES.map(function (ax) {
+          return (
+            byAxis[ax] || {
+              axis: ax,
+              state: 'desconhecido',
+              confidence: null,
+              source: '',
+              evaluation_id: null,
+            }
+          )
+        })
+        const ready =
+          rule !== null &&
+          axes.every(function (a) {
+            const conf = a.confidence
+            const confOk = conf !== null && Number.isFinite(conf) && conf >= 0 && conf <= 1
+            return (
+              a.state === 'atende' &&
+              a.source !== '' &&
+              confOk &&
+              (!rule.essential.includes(a.axis) || conf >= rule.min_confidence)
+            )
+          })
+        const label = ready ? 'Prioridade sugerida' : 'Aguardar validação humana'
         priority = {
-          evaluation_id: ev.get('id'),
-          created: String(ev.get('updated') || ev.get('created') || ''),
-          suggestion: String(ev.get('suggestion') || ''),
-          confidence:
-            ev.get('confidence_json') === null ||
-            ev.get('confidence_json') === undefined ||
-            ev.get('confidence_json') === ''
-              ? null
-              : Number(ev.get('confidence_json')),
-          axes: axes,
+          evaluation_ids: axes
+            .map(function (a) {
+              return a.evaluation_id
+            })
+            .filter(Boolean),
+          label: label,
+          rule: rule
+            ? { version: rule.version, state: rule.state, min_confidence: rule.min_confidence }
+            : null,
+          axes: axes.map(function (a) {
+            return { axis: a.axis, state: a.state, confidence: a.confidence, source: a.source }
+          }),
+          data: String(evals[0].get('updated') || evals[0].get('created') || ''),
         }
       }
     } catch (_) {
@@ -72,9 +151,9 @@ routerAdd(
       for (const cf of cfs) {
         confirmations.push({
           id: cf.get('id'),
-          state: String(cf.get('status') || ''),
+          state: String(cf.get('state') || ''),
           checked_at: String(cf.get('checked_at') || cf.get('created') || ''),
-          conferente: String(cf.get('conferente_name') || ''),
+          checked_name: String(cf.get('checked_name') || ''),
         })
       }
     } catch (_) {
@@ -116,12 +195,10 @@ routerAdd(
         const dr = drs[0]
         let counts = { summary: 0, checklist: 0 }
         try {
-          const rows = $app
-            .db()
-            .newQuery('SELECT items_json FROM pre_reading_drafts WHERE id = {:id}')
-            .bind({ id: dr.get('id') })
-            .all()
-          const ij = rows && rows.length > 0 ? JSON.parse(String(rows[0].items_json || '{}')) : {}
+          // items_json vem do realm goja: round-trip stringify→parse (lição da Task 8).
+          let ij = dr.get('items_json')
+          ij = JSON.parse(JSON.stringify(ij || {}))
+          if (typeof ij === 'string') ij = JSON.parse(ij || '{}')
           counts = {
             summary: (ij.summary_items || []).length,
             checklist: (ij.checklist_items || []).length,
@@ -191,9 +268,27 @@ routerAdd(
       'prio:' +
         (inputs.priority
           ? [
-              inputs.priority.evaluation_id,
-              inputs.priority.suggestion,
-              inputs.priority.confidence === null ? '' : String(inputs.priority.confidence),
+              inputs.priority.label,
+              inputs.priority.rule
+                ? inputs.priority.rule.version +
+                  ':' +
+                  inputs.priority.rule.state +
+                  ':' +
+                  String(inputs.priority.rule.min_confidence)
+                : 'null',
+              inputs.priority.axes
+                .map(function (a) {
+                  return (
+                    a.axis +
+                    ':' +
+                    a.state +
+                    ':' +
+                    (a.confidence === null || a.confidence === undefined
+                      ? ''
+                      : String(a.confidence))
+                  )
+                })
+                .join(','),
             ].join('|')
           : 'null'),
       'conf:' +
@@ -287,15 +382,15 @@ routerAdd(
       oportunidade: inputs.opportunity,
       prioridade: inputs.priority
         ? {
-            referencia: inputs.priority.evaluation_id,
-            sugestao: inputs.priority.suggestion,
-            confianca: inputs.priority.confidence,
+            referencia: inputs.priority.evaluation_ids,
+            sugestao: inputs.priority.label,
+            regra: inputs.priority.rule,
             eixos: inputs.priority.axes,
-            data: inputs.priority.created,
+            data: inputs.priority.data,
           }
         : null,
       confirmacoes: inputs.confirmations.map(function (c) {
-        return { referencia: c.id, estado: c.state, data: c.checked_at, conferente: c.conferente }
+        return { referencia: c.id, estado: c.state, data: c.checked_at, conferente: c.checked_name }
       }),
       documentos: inputs.documents.map(function (d) {
         return {

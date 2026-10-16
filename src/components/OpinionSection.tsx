@@ -58,13 +58,21 @@ export function OpinionSection({
   const latest = opinions[0]
   const content: OpinionContent | null = latest ? parseContent(latest) : null
 
-  const printOpinion = () => window.print()
+  const printOpinion = () => {
+    document.body.classList.add('print-opinion')
+    window.print()
+    document.body.classList.remove('print-opinion')
+  }
 
   return (
     <section className="mt-6">
       <style>
         {
-          '@media print { html, body { height: 0 !important; overflow: hidden !important; } body * { visibility: hidden; } #opinion-a4, #opinion-a4 * { visibility: visible; } #opinion-a4 { position: fixed; top: 0; left: 0; width: 100%; } }'
+          // Impressão: só o parecer sai. O body recebe a classe print-opinion e o CSS
+          // só se aplica quando ELA está presente (o botão de imprimir da seção seta).
+          // Sem isso, os dois blocos @media print da página (Resumo + Parecer) brigam
+          // e o Chrome imprime tudo junto (defeito do print do owner: 6 folhas).
+          '@media print { body.print-opinion { visibility: hidden; } body.print-opinion #opinion-a4, body.print-opinion #opinion-a4 * { visibility: visible; } body.print-opinion #opinion-a4 { position: fixed; top: 0; left: 0; width: 100%; } body.print-opinion .print-no { display: none !important; } }'
         }
       </style>
       <h2 className="text-lg font-semibold mb-2">Parecer inicial (rastreável)</h2>
