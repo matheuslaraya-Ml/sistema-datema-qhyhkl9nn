@@ -83,11 +83,7 @@ export function ChecklistSection({
       .then(setItems)
       .catch(() => setItems([]))
     loadDrafts(opportunityId)
-      .then((all) =>
-        setDrafts(
-          all.filter((d) => d.state !== 'desatualizado').map((d) => ({ id: d.id, state: d.state })),
-        ),
-      )
+      .then((all) => setDrafts(all.filter((d) => d.state !== 'desatualizado')))
       .catch(() => setDrafts([]))
   }
 
