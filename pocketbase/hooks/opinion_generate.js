@@ -232,10 +232,7 @@ routerAdd(
             }
           }
           if (parsed) counts = parsed
-          console.log('[opinion-debug] counts s=' + counts.summary + ' c=' + counts.checklist)
-        } catch (err) {
-          console.log('[opinion-debug] ERRO: ' + (err && err.message ? err.message : String(err)))
-        }
+        } catch (_) {}
         draft = {
           id: dr.get('id'),
           state: String(dr.get('state') || ''),
