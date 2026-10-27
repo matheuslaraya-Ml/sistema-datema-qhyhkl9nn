@@ -95,7 +95,8 @@ routerAdd(
           if (crit === 'crítica' && (st === 'Aguardando evidência' || st === 'Validar')) {
             criticalPending.push(String(ci.get('description') || ''))
           }
-          if (ci.get('stale_at')) {
+          const stale = String(ci.get('stale_at') || '')
+          if (stale !== '' && stale.indexOf('0001-01-01') !== 0) {
             criticalPending.push(String(ci.get('description') || '') + ' (desatualizado)')
           }
         }
