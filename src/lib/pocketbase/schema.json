@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-27T14:23:35.191Z",
+  "generatedAt": "2026-10-27T14:58:13.571Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,30 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "role",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["comercial_licitacoes", "engenharia", "diretoria"]
+          "selectValues": [
+            "comercial_licitacoes",
+            "engenharia",
+            "diretoria"
+          ]
         }
       ],
       "indexes": [
@@ -73,7 +82,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PNCP", "MANUAL"]
+          "selectValues": [
+            "PNCP",
+            "MANUAL"
+          ]
         },
         {
           "name": "source_url",
@@ -206,21 +218,28 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["Nova"]
+          "selectValues": [
+            "Nova"
+          ]
         },
         {
           "name": "created",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -250,7 +269,12 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["MANUAL_CREATE", "MANUAL_UPDATE", "PNCP_UPSERT", "PNCP_FAIL"]
+          "selectValues": [
+            "MANUAL_CREATE",
+            "MANUAL_UPDATE",
+            "PNCP_UPSERT",
+            "PNCP_FAIL"
+          ]
         },
         {
           "name": "source_url",
@@ -276,17 +300,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_source_events_opportunity ON source_events (opportunity_id)"]
+      "indexes": [
+        "CREATE INDEX idx_source_events_opportunity ON source_events (opportunity_id)"
+      ]
     },
     {
       "name": "audit_events",
@@ -304,7 +335,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["opportunity", "priority_evaluation", "checklist_item"]
+          "selectValues": [
+            "opportunity",
+            "priority_evaluation",
+            "checklist_item"
+          ]
         },
         {
           "name": "entity_id",
@@ -317,7 +352,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["create", "update"]
+          "selectValues": [
+            "create",
+            "update"
+          ]
         },
         {
           "name": "field_name",
@@ -355,14 +393,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "actor_name",
@@ -371,7 +414,9 @@
           "system": false
         }
       ],
-      "indexes": ["CREATE INDEX idx_audit_events_entity ON audit_events (entity, entity_id)"]
+      "indexes": [
+        "CREATE INDEX idx_audit_events_entity ON audit_events (entity, entity_id)"
+      ]
     },
     {
       "name": "ingestion_config",
@@ -419,14 +464,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": []
@@ -465,7 +515,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["rascunho", "aprovada", "inativa"]
+          "selectValues": [
+            "rascunho",
+            "aprovada",
+            "inativa"
+          ]
         },
         {
           "name": "approved_by",
@@ -485,17 +539,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_priority_rules_version ON priority_rules (version)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_priority_rules_version ON priority_rules (version)"
+      ]
     },
     {
       "name": "priority_evaluations",
@@ -533,7 +594,12 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["atende", "não atende", "desconhecido", "validar"]
+          "selectValues": [
+            "atende",
+            "não atende",
+            "desconhecido",
+            "validar"
+          ]
         },
         {
           "name": "source",
@@ -571,14 +637,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "confidence_json",
@@ -627,7 +698,12 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["Em conferência", "Confirmada", "Incompleta", "Portal indisponível"]
+          "selectValues": [
+            "Em conferência",
+            "Confirmada",
+            "Incompleta",
+            "Portal indisponível"
+          ]
         },
         {
           "name": "checked_by",
@@ -653,14 +729,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -781,14 +862,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "supersedes",
@@ -900,14 +986,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -949,7 +1040,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["rascunho", "revisado", "desatualizado"]
+          "selectValues": [
+            "rascunho",
+            "revisado",
+            "desatualizado"
+          ]
         },
         {
           "name": "items_json",
@@ -981,17 +1076,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_drafts_opportunity ON pre_reading_drafts (opportunity_id)"]
+      "indexes": [
+        "CREATE INDEX idx_drafts_opportunity ON pre_reading_drafts (opportunity_id)"
+      ]
     },
     {
       "name": "checklist_items",
@@ -1028,7 +1130,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["normal", "crítica"]
+          "selectValues": [
+            "normal",
+            "crítica"
+          ]
         },
         {
           "name": "status",
@@ -1128,14 +1233,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1184,7 +1294,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["Prosseguir", "Aguardar"]
+          "selectValues": [
+            "Prosseguir",
+            "Aguardar"
+          ]
         },
         {
           "name": "pendencies_json",
@@ -1210,12 +1323,176 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_opinions_opportunity ON opinions (opportunity_id)",
         "CREATE UNIQUE INDEX idx_opinions_hash ON opinions (opportunity_id, input_hash)"
+      ]
+    },
+    {
+      "name": "decisions",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "decision",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Prosseguir",
+            "Aguardar",
+            "Não priorizar",
+            "Impugnar"
+          ]
+        },
+        {
+          "name": "justification",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "considered_data_json",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "accepted_pending_json",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decided_by",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "decided_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decided_at",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "status_applied",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_decisions_opportunity ON decisions (opportunity_id)",
+        "CREATE UNIQUE INDEX idx_decisions_version ON decisions (opportunity_id, version)"
+      ]
+    },
+    {
+      "name": "time_intervals",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.body.opportunity_id != '' && @request.body.type != '' && @request.body.started_at != ''",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "opportunity_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "opportunities"
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "ativo",
+            "espera"
+          ]
+        },
+        {
+          "name": "started_at",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ended_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "author",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "author_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_time_intervals_opportunity ON time_intervals (opportunity_id)",
+        "CREATE UNIQUE INDEX idx_time_intervals_start ON time_intervals (opportunity_id, type, started_at)"
       ]
     }
   ]
