@@ -26,22 +26,18 @@ export interface TimeIntervalRecord {
 
 export async function loadDecisions(opportunityId: string): Promise<DecisionRecord[]> {
   if (!opportunityId) return []
-  return (await pb
-    .collection('decisions')
-    .getFullList({
-      filter: pb.filter('opportunity_id = {:id}', { id: opportunityId }),
-      sort: '-version',
-    })) as unknown as DecisionRecord[]
+  return (await pb.collection('decisions').getFullList({
+    filter: pb.filter('opportunity_id = {:id}', { id: opportunityId }),
+    sort: '-version',
+  })) as unknown as DecisionRecord[]
 }
 
 export async function loadIntervals(opportunityId: string): Promise<TimeIntervalRecord[]> {
   if (!opportunityId) return []
-  return (await pb
-    .collection('time_intervals')
-    .getFullList({
-      filter: pb.filter('opportunity_id = {:id}', { id: opportunityId }),
-      sort: 'started_at',
-    })) as unknown as TimeIntervalRecord[]
+  return (await pb.collection('time_intervals').getFullList({
+    filter: pb.filter('opportunity_id = {:id}', { id: opportunityId }),
+    sort: 'started_at',
+  })) as unknown as TimeIntervalRecord[]
 }
 
 export async function recordDecision(payload: {
