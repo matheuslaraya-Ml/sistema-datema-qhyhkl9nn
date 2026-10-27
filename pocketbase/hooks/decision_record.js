@@ -144,6 +144,7 @@ routerAdd(
     }
     const statusApplied = statusMap[decision]
 
+    let decisionRecordId = ''
     $app.runInTransaction(function (txApp) {
       const collection = txApp.findCollectionByNameOrId('decisions')
       const record = new Record(collection)
@@ -157,6 +158,7 @@ routerAdd(
       record.set('decided_name', String(auth.get('name') || auth.email || ''))
       record.set('status_applied', statusApplied)
       txApp.save(record)
+      decisionRecordId = String(record.get('id'))
 
       // CA-1-22: a DECISÃO humana (não a recomendação) aplica o status.
       opp.set('status', statusApplied)
@@ -188,7 +190,7 @@ routerAdd(
     })
 
     return e.json(200, {
-      decision_id: record.get('id'),
+      decision_id: decisionRecordId,
       version: nextVersion,
       status_applied: statusApplied,
     })
