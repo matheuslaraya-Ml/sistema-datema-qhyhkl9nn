@@ -71,8 +71,9 @@ routerAdd(
     } catch (_) {
       throw new BadRequestError('Intervalo não encontrado.')
     }
-    const endedAt = iv.get('ended_at')
-    if (endedAt !== null && endedAt !== undefined && endedAt !== '') {
+    // date vazio no goja pode chegar como '' ou como zero-value (0001-01-01…).
+    const endedStr = String(iv.get('ended_at') || '')
+    if (endedStr !== '' && endedStr.indexOf('0001-01-01') !== 0) {
       throw new BadRequestError('Intervalo já encerrado.')
     }
     const now = new Date()
