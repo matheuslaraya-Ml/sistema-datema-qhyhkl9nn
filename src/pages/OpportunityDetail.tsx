@@ -8,6 +8,7 @@ import { DocumentsSection } from '@/components/DocumentsSection'
 import { PreReadingSection } from '@/components/PreReadingSection'
 import { ChecklistSection } from '@/components/ChecklistSection'
 import { OpinionSection } from '@/components/OpinionSection'
+import { DecisionSection } from '@/components/DecisionSection'
 import { currentUser, type AuthUser } from '@/lib/auth'
 import { pendingFields, safeHref, type Opportunity } from '@/lib/opportunities'
 import { loadPriorityForOpportunities, type PrioritizedOpportunity } from '@/services/priority'
@@ -575,6 +576,13 @@ export default function OpportunityPage() {
           />
 
           <OpinionSection
+            opportunityId={op.id}
+            userRole={user.role}
+            reloadKey={reloadKey}
+            onReload={() => setReloadKey((key) => key + 1)}
+          />
+
+          <DecisionSection
             opportunityId={op.id}
             userRole={user.role}
             reloadKey={reloadKey}
