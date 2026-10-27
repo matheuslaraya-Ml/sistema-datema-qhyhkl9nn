@@ -71,7 +71,8 @@ routerAdd(
     } catch (_) {
       throw new BadRequestError('Intervalo não encontrado.')
     }
-    if (iv.get('ended_at')) {
+    const endedAt = iv.get('ended_at')
+    if (endedAt !== null && endedAt !== undefined && endedAt !== '') {
       throw new BadRequestError('Intervalo já encerrado.')
     }
     const now = new Date()
