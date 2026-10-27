@@ -115,16 +115,83 @@ routerAdd(
       }
     }
 
-    e.set('decision_validated', {
-      opportunity_id: opportunityId,
-      decision: decision,
-      justification: justification,
-      considered: considered,
-      pending: pending,
-      expected_version: expectedVersion,
-      status: status,
+    // --- Concorrência otimista: nova decisão exige a versão vigente ---
+    const all = $app.findRecordsByFilter(
+      'decisions',
+      'opportunity_id = "' + opportunityId + '"',
+      '-version',
+      1,
+      0,
+    )
+    const currentVersion = all.length > 0 ? Number(all[0].get('version') || 0) : 0
+    if (expectedVersion !== currentVersion) {
+      throw new ConflictError(
+        'Outra decisão foi registrada enquanto você editava (esperada v' +
+          currentVersion +
+          ', recebida v' +
+          expectedVersion +
+          '). Recarregue e revise.',
+      )
+    }
+
+    // --- Persistência: versão imutável + status mapeado + auditoria, numa transação ---
+    const nextVersion = currentVersion + 1
+    const statusMap = {
+      Prosseguir: 'Prosseguir',
+      Aguardar: 'Aguardar',
+      'Não priorizar': 'Não priorizada',
+      Impugnar: 'Impugnar',
+    }
+    const statusApplied = statusMap[decision]
+
+    $app.runInTransaction(function (txApp) {
+      const collection = txApp.findCollectionByNameOrId('decisions')
+      const record = new Record(collection)
+      record.set('opportunity_id', opportunityId)
+      record.set('version', nextVersion)
+      record.set('decision', decision)
+      record.set('justification', justification)
+      record.set('considered_data_json', JSON.stringify(considered))
+      record.set('accepted_pending_json', JSON.stringify(pending))
+      record.set('decided_by', auth.id)
+      record.set('decided_name', String(auth.get('name') || auth.email || ''))
+      record.set('status_applied', statusApplied)
+      txApp.save(record)
+
+      // CA-1-22: a DECISÃO humana (não a recomendação) aplica o status.
+      opp.set('status', statusApplied)
+      txApp.save(opp)
+
+      // Auditoria por campo na mesma transação.
+      try {
+        const auditCol = txApp.findCollectionByNameOrId('audit_events')
+        const audit = new Record(auditCol)
+        audit.set('entity', 'decision')
+        audit.set('entity_id', record.get('id'))
+        audit.set('opportunity_id', opportunityId)
+        audit.set('action', 'decision_recorded')
+        audit.set('actor_name', String(auth.get('name') || auth.email || ''))
+        audit.set(
+          'details_json',
+          JSON.stringify({
+            version: nextVersion,
+            decision: decision,
+            status_anterior: status,
+            status_aplicado: statusApplied,
+            justificativa: justification,
+            dados_considerados: considered,
+            pendencias_aceitas: pending,
+          }),
+        )
+        txApp.save(audit)
+      } catch (_) {}
     })
-    e.next()
+
+    return e.json(200, {
+      decision_id: record.get('id'),
+      version: nextVersion,
+      status_applied: statusApplied,
+    })
   },
   $apis.requireAuth(),
 )
