@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-29T13:29:33.525Z",
+  "generatedAt": "2026-12-23T00:27:16.754Z",
   "collections": [
     {
       "name": "users",
@@ -7,8 +7,8 @@
       "apiRules": {
         "list": "id = @request.auth.id",
         "view": "id = @request.auth.id",
-        "create": "",
-        "update": "id = @request.auth.id",
+        "create": null,
+        "update": "@request.auth.id = id && @request.body.role:changed = false",
         "delete": "id = @request.auth.id"
       },
       "fields": [
